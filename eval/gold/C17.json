@@ -1,0 +1,72 @@
+{
+ "id": "C17",
+ "columns": [
+  "customer_id",
+  "first_name",
+  "last_name",
+  "revenue"
+ ],
+ "rows": [
+  [
+   388,
+   "Andrea",
+   "Davis",
+   27015.88
+  ],
+  [
+   1327,
+   "Kyle",
+   "Dixon",
+   26002.51
+  ],
+  [
+   678,
+   "Laurie",
+   "Taylor",
+   18432.51
+  ],
+  [
+   927,
+   "Jacob",
+   "Doyle",
+   16630.25
+  ],
+  [
+   964,
+   "Lindsay",
+   "Cummings",
+   11087.61
+  ],
+  [
+   1286,
+   "Lisa",
+   "Mcneil",
+   10929.71
+  ],
+  [
+   422,
+   "Debra",
+   "Christian",
+   10396.33
+  ],
+  [
+   814,
+   "Scott",
+   "Washington",
+   9660.96
+  ],
+  [
+   698,
+   "Mary",
+   "Dunn",
+   8166.58
+  ],
+  [
+   662,
+   "Benjamin",
+   "Rogers",
+   8138.85
+  ]
+ ],
+ "ordered": true
+}

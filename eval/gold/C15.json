@@ -1,0 +1,34 @@
+{
+ "id": "C15",
+ "columns": [
+  "category",
+  "gross_margin_pct"
+ ],
+ "rows": [
+  [
+   "Apparel",
+   59.62
+  ],
+  [
+   "Beauty",
+   65.37
+  ],
+  [
+   "Books",
+   47.31
+  ],
+  [
+   "Electronics",
+   29.59
+  ],
+  [
+   "Home & Kitchen",
+   44.71
+  ],
+  [
+   "Sports & Outdoors",
+   49.73
+  ]
+ ],
+ "ordered": false
+}

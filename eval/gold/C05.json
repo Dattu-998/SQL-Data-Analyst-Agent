@@ -1,0 +1,36 @@
+{
+ "id": "C05",
+ "columns": [
+  "product_id",
+  "product_name",
+  "revenue"
+ ],
+ "rows": [
+  [
+   35,
+   "Hearthly Lite Cutting Board",
+   310809.01
+  ],
+  [
+   12,
+   "Aurion Compact Speaker",
+   85554.57
+  ],
+  [
+   32,
+   "Hearthly Air Lamp",
+   83171.68
+  ],
+  [
+   10,
+   "Aurion Lite Smartwatch",
+   82499.05
+  ],
+  [
+   43,
+   "Oakline Lite Cookware Set",
+   61705.42
+  ]
+ ],
+ "ordered": true
+}

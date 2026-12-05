@@ -1,0 +1,30 @@
+{
+ "id": "C11",
+ "columns": [
+  "reason",
+  "refunded"
+ ],
+ "rows": [
+  [
+   "changed_mind",
+   25066.15
+  ],
+  [
+   "damaged",
+   17011.92
+  ],
+  [
+   "late_delivery",
+   8028.15
+  ],
+  [
+   "not_as_described",
+   24487.68
+  ],
+  [
+   "wrong_item",
+   10998.29
+  ]
+ ],
+ "ordered": false
+}

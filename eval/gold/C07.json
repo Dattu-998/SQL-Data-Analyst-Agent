@@ -1,0 +1,12 @@
+{
+ "id": "C07",
+ "columns": [
+  "cancelled_orders"
+ ],
+ "rows": [
+  [
+   408
+  ]
+ ],
+ "ordered": false
+}

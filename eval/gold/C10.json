@@ -1,0 +1,34 @@
+{
+ "id": "C10",
+ "columns": [
+  "category",
+  "return_rate_pct"
+ ],
+ "rows": [
+  [
+   "Apparel",
+   10.66
+  ],
+  [
+   "Beauty",
+   3.28
+  ],
+  [
+   "Books",
+   1.43
+  ],
+  [
+   "Electronics",
+   6.68
+  ],
+  [
+   "Home & Kitchen",
+   4.2
+  ],
+  [
+   "Sports & Outdoors",
+   5.48
+  ]
+ ],
+ "ordered": false
+}

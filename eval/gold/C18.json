@@ -1,0 +1,12 @@
+{
+ "id": "C18",
+ "columns": [
+  "avg_units_per_order"
+ ],
+ "rows": [
+  [
+   2.3
+  ]
+ ],
+ "ordered": false
+}

@@ -1,0 +1,327 @@
+# Clear test questions (18 of the planned 36). Each has one correct answer under docs/glossary.md.
+#
+# Fields
+#   id          stable id, never reused
+#   question    exactly what the agent receives
+#   gold_sql    reference query (run as agent_ro by scripts/run_gold.py)
+#   ordered     true if row order is part of the answer (top-N, time series)
+#   traps       mistakes a plausible-but-wrong query would make; used to explain failures
+#   split       dev | holdout   (holdout assigned once all 60 questions exist)
+#   reviewed    set to true by the project owner after checking the result by hand
+
+- id: C01
+  question: How many customers signed up in 2025?
+  difficulty: easy
+  ordered: false
+  traps: [test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT count(*) AS customers
+    FROM shop.customers
+    WHERE NOT is_test_account
+      AND signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01';
+
+- id: C02
+  question: How many orders were placed in the last 30 days?
+  difficulty: easy
+  ordered: false
+  traps: [as_of_date, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT count(*) AS orders
+    FROM shop.orders o
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-12-02' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C03
+  question: What was total revenue in 2025?
+  difficulty: easy
+  ordered: false
+  traps: [cancelled_orders, test_accounts, list_price_vs_paid, discounts, shipping_in_revenue]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT round(sum(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS revenue
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C04
+  question: Show revenue for each month of 2025.
+  difficulty: easy
+  ordered: true
+  traps: [cancelled_orders, test_accounts, discounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT date_trunc('month', o.ordered_at)::date AS month,
+           round(sum(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS revenue
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01'
+    GROUP BY 1
+    ORDER BY 1;
+
+- id: C05
+  question: Which 5 products generated the most revenue in 2025?
+  difficulty: medium
+  ordered: true
+  traps: [list_price_vs_paid, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT p.product_id, p.product_name,
+           round(sum(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS revenue
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    JOIN shop.products p USING (product_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01'
+    GROUP BY p.product_id, p.product_name
+    ORDER BY revenue DESC
+    LIMIT 5;
+
+- id: C06
+  question: What was the average order value in Q4 2025?
+  difficulty: medium
+  ordered: false
+  traps: [join_fanout_count, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT round(sum(oi.quantity * oi.unit_price - oi.discount_amount)
+                 / count(DISTINCT o.order_id), 2) AS average_order_value
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-10-01' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C07
+  question: How many orders were cancelled in 2025?
+  difficulty: easy
+  ordered: false
+  traps: [test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT count(*) AS cancelled_orders
+    FROM shop.orders o
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status = 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C08
+  question: What percentage of 2025 orders were placed through the mobile channel?
+  difficulty: easy
+  ordered: false
+  traps: [cancelled_orders, test_accounts, integer_division]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT round(100.0 * count(*) FILTER (WHERE o.channel = 'mobile') / count(*), 2) AS mobile_pct
+    FROM shop.orders o
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C09
+  question: How many active customers do we have?
+  difficulty: medium
+  ordered: false
+  traps: [as_of_date, active_definition, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT count(DISTINCT o.customer_id) AS active_customers
+    FROM shop.orders o
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-10-03' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C10
+  question: What is the return rate for each product category, for orders placed in 2025?
+  difficulty: hard
+  ordered: false
+  traps: [join_fanout_returns, return_rate_definition, undelivered_in_denominator, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    WITH returned AS (
+        SELECT order_item_id, sum(quantity_returned) AS units_returned
+        FROM shop.returns
+        GROUP BY order_item_id
+    )
+    SELECT p.category,
+           round(100.0 * coalesce(sum(r.units_returned), 0) / sum(oi.quantity), 2) AS return_rate_pct
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    JOIN shop.products p USING (product_id)
+    LEFT JOIN returned r USING (order_item_id)
+    WHERE o.status = 'delivered' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01'
+    GROUP BY p.category
+    ORDER BY p.category;
+
+- id: C11
+  question: How much was refunded for each return reason, for returns made in 2025?
+  difficulty: medium
+  ordered: false
+  traps: [returned_at_vs_ordered_at, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT r.reason, round(sum(r.refund_amount), 2) AS refunded
+    FROM shop.returns r
+    JOIN shop.order_items oi USING (order_item_id)
+    JOIN shop.orders o USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE NOT c.is_test_account
+      AND r.returned_at >= DATE '2025-01-01' AND r.returned_at < DATE '2026-01-01'
+    GROUP BY r.reason
+    ORDER BY r.reason;
+
+- id: C12
+  question: Which country had the highest revenue in 2025, and how much?
+  difficulty: medium
+  ordered: true
+  traps: [cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT c.country,
+           round(sum(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS revenue
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01'
+    GROUP BY c.country
+    ORDER BY revenue DESC
+    LIMIT 1;
+
+- id: C13
+  question: What was net revenue in 2025?
+  difficulty: hard
+  ordered: false
+  traps: [join_fanout_returns, refund_attribution, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    WITH refunded AS (
+        SELECT order_item_id, sum(refund_amount) AS refund
+        FROM shop.returns
+        GROUP BY order_item_id
+    )
+    SELECT round(sum(oi.quantity * oi.unit_price - oi.discount_amount)
+                 - coalesce(sum(r.refund), 0), 2) AS net_revenue
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    LEFT JOIN refunded r USING (order_item_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01';
+
+- id: C14
+  question: How many new customers did we gain in 2025?
+  difficulty: hard
+  ordered: false
+  traps: [new_vs_signup, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    WITH first_order AS (
+        SELECT o.customer_id, min(o.ordered_at) AS first_ordered_at
+        FROM shop.orders o
+        JOIN shop.customers c USING (customer_id)
+        WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+        GROUP BY o.customer_id
+    )
+    SELECT count(*) AS new_customers
+    FROM first_order
+    WHERE first_ordered_at >= DATE '2025-01-01' AND first_ordered_at < DATE '2026-01-01';
+
+- id: C15
+  question: What was the gross margin percentage for each product category in 2025?
+  difficulty: medium
+  ordered: false
+  traps: [list_price_vs_paid, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT p.category,
+           round(100.0 * sum(oi.quantity * oi.unit_price - oi.discount_amount - oi.quantity * p.unit_cost)
+                 / sum(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS gross_margin_pct
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    JOIN shop.products p USING (product_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01'
+    GROUP BY p.category
+    ORDER BY p.category;
+
+- id: C16
+  question: By what percentage did revenue grow in 2025 compared with 2024?
+  difficulty: medium
+  ordered: false
+  traps: [cancelled_orders, test_accounts, integer_division]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    WITH yearly AS (
+        SELECT extract(year FROM o.ordered_at) AS yr,
+               sum(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue
+        FROM shop.orders o
+        JOIN shop.order_items oi USING (order_id)
+        JOIN shop.customers c USING (customer_id)
+        WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+        GROUP BY 1
+    )
+    SELECT round(100.0 * (cur.revenue - prev.revenue) / prev.revenue, 2) AS yoy_growth_pct
+    FROM yearly cur
+    JOIN yearly prev ON prev.yr = 2024
+    WHERE cur.yr = 2025;
+
+- id: C17
+  question: Who were the top 10 customers by revenue in 2025?
+  difficulty: medium
+  ordered: true
+  traps: [test_accounts, cancelled_orders]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT c.customer_id, c.first_name, c.last_name,
+           round(sum(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS revenue
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01'
+    GROUP BY c.customer_id, c.first_name, c.last_name
+    ORDER BY revenue DESC
+    LIMIT 10;
+
+- id: C18
+  question: On average, how many units were in each order in 2025?
+  difficulty: easy
+  ordered: false
+  traps: [lines_vs_units, join_fanout_count, cancelled_orders, test_accounts]
+  split: tbd
+  reviewed: false
+  gold_sql: |
+    SELECT round(sum(oi.quantity)::numeric / count(DISTINCT o.order_id), 2) AS avg_units_per_order
+    FROM shop.orders o
+    JOIN shop.order_items oi USING (order_id)
+    JOIN shop.customers c USING (customer_id)
+    WHERE o.status <> 'cancelled' AND NOT c.is_test_account
+      AND o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01';

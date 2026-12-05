@@ -1,0 +1,14 @@
+{
+ "id": "C12",
+ "columns": [
+  "country",
+  "revenue"
+ ],
+ "rows": [
+  [
+   "US",
+   1024098.82
+  ]
+ ],
+ "ordered": true
+}

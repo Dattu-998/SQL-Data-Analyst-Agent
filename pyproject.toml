@@ -1,0 +1,9 @@
+[project]
+name = "sqlagent"
+version = "0.0.1"
+description = "PostgreSQL SQL agent that decides whether to answer, ask or refuse, with a reproducible wrong-answer evaluation."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

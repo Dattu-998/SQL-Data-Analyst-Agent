@@ -1,0 +1,21 @@
+# Core
+pydantic>=2.9
+pydantic-settings>=2.6
+psycopg[binary]>=3.2
+sqlglot>=25.0          # parse generated SQL for the SELECT-only safety check
+
+# API + UI
+fastapi>=0.115
+uvicorn>=0.32
+streamlit>=1.40
+
+# Data generation (Milestone 1)
+faker>=30.0
+
+# Eval
+pyyaml>=6.0
+
+# Tests
+pytest>=8.3
+
+# LLM SDK: added once the provider is chosen (open question in docs/decisions.md)
