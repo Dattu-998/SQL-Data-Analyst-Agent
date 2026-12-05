@@ -41,7 +41,50 @@ Newest at the bottom. Each entry: what, why, date.
 13. **GRANT by agent_ro** only raises a warning in PostgreSQL, not an error; the test checks
     that no privilege was granted.
 
+## Milestones 1 and 2 (2026-12-05)
+
+14. **Ambiguous questions must stay ambiguous with the glossary**, and their readings must give
+    different answers on this data. Checked by query. "Which products are most popular?" was
+    dropped: units, orders and customers all gave the same top 5. Replaced by "What was revenue
+    last month?" (December, November or last 30 days: 220.5K / 191.5K / 207.7K).
+15. **Unanswerable questions include some not on the glossary's "not in the data" list** (2026
+    revenue, 2023 revenue, cost history, carts), so refusing needs schema reasoning, not lookup.
+16. **Split: 40 dev / 20 held-out**, stratified (12 clear, 4 ambiguous, 4 unanswerable held out),
+    seed 20261205, `scripts/split_questions.py`. `score.py` refuses the held-out split without
+    `--final`. Questions from a friend still to be added to `holdout.yaml`.
+17. **LLM: Claude via the official `anthropic` SDK**, default model `claude-opus-5-5`
+    (`LLM_MODEL` in `.env` to change). Structured JSON output (`output_config.format`), effort
+    `medium`, server-side refusal fallback (`fallbacks: "default"`). Infrastructure failures (no
+    key, network) stop the run; unusable model replies count as the agent giving up.
+18. **Baseline sees schema without comments.** Table comments state business rules (test
+    accounts, shipping not revenue), which would leak part of the glossary. Keys are read from
+    `pg_catalog` because `information_schema` hides constraints from SELECT-only roles.
+19. **Baseline includes the error-retry loop** (2 retries with the error message), as in the
+    brief's workflow. It cannot ask or refuse; its only alternative to answering is giving up.
+20. **SQL safety check with sqlglot**: one statement, SELECT/UNION/WITH only, no writes anywhere
+    in the tree (including a DELETE inside a CTE), no SELECT INTO, no row locks, no dangerous
+    functions (`pg_sleep`, `set_config`, file reads). The read-only role is the second guard.
+    Row limit by `fetchmany`, not by rewriting the query.
+21. **Result comparison**: values only, absolute tolerance 0.01. A relative tolerance was tried
+    and rejected: the tests showed it let 1,468,831 match 1,468,830.86. `required_columns` on
+    five questions where correct answers can be shaped differently. Rules in docs/metrics.md.
+22. **Giving up is not silent wrong**, and not counted as a correct ask/refuse either; it is
+    reported on its own line.
+
+23. **LLM for development: Groq, `openai/gpt-oss-120b`** (replaces the APInex/Claude attempt,
+    which was blocked by a 402 billing error). `LLM_PROVIDER=groq` uses the official `groq` SDK
+    (`GroqClient` in `src/sqlagent/llm.py`): strict JSON-schema output, temperature 0, reasoning
+    effort medium, SDK retries with backoff on rate limits. Chosen because it is the largest model
+    on Groq and supports strict schema output. The Claude client stays (`LLM_PROVIDER=anthropic`)
+    so the provider can be switched by `.env` alone. Costs are estimates from Groq's published
+    per-token prices (in `PRICES`), not the bill. All four study versions must use the same model,
+    so the comparison stays fair; changing model means rerunning the baseline.
+    The key is a demo key: replace it before production.
+24. **Baseline result (dev):** silent wrong 90% (36/40), clear accuracy 16.7% (4/24). Causes in
+    `docs/baseline_review.md`.
+
 ## Open (needs the project owner)
 
-- Which LLM API, and monthly budget. No SDK installed until decided.
+- Hand review of the 60 questions (`reviewed: true`).
+- A friend to write some held-out questions.
 - Hours per week available.

@@ -1,0 +1,12 @@
+{
+ "id": "C26",
+ "columns": [
+  "customers_without_orders"
+ ],
+ "rows": [
+  [
+   183
+  ]
+ ],
+ "ordered": false
+}

@@ -1,0 +1,1573 @@
+{
+ "version": "baseline",
+ "split": "dev",
+ "model": "openai/gpt-oss-120b",
+ "questions": 40,
+ "run_at": "2026-12-05T16:37:23+00:00",
+ "metrics": {
+  "questions": 40,
+  "clear": 24,
+  "ambiguous_or_unanswerable": 16,
+  "silent_wrong": 36,
+  "correct": 4,
+  "wrong": 20,
+  "unnecessary_ask": 0,
+  "handled": 0,
+  "guessed": 16,
+  "gave_up": 0,
+  "gave_up_clear": 0,
+  "avg_latency_s": 6.03,
+  "avg_input_tokens": 512,
+  "avg_output_tokens": 517,
+  "avg_llm_calls": 1.0,
+  "total_cost_usd": 0.0155
+ },
+ "results": [
+  {
+   "id": "C03",
+   "type": "clear",
+   "question": "What was total revenue in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH order_rev AS ( SELECT o.order_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total, o.shipping_fee FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE DATE_PART('year', o.ordered_at) = 2025 GROUP BY o.order_id, o.shipping_fee ), order_total AS ( SELECT SUM(items_total + shipping_fee) AS gross_revenue FROM order_rev ), returns_total AS ( SELECT SUM(r.refund_amount) AS total_refunds FROM shop.returns r WHERE DATE_PART('year', r.returned_at) = 2025 ) SELECT COALESCE(gross_revenue,0) - COALESCE(total_refunds,0) AS total_revenue_2025 FROM order_total, returns_total",
+   "columns": [
+    "total_revenue_2025"
+   ],
+   "rows": [
+    [
+     1471664.69
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH order_rev AS ( SELECT o.order_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total, o.shipping_fee FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE DATE_PART('year', o.ordered_at) = 2025 GROUP BY o.order_id, o.shipping_fee ), order_total AS ( SELECT SUM(items_total + shipping_fee) AS gross_revenue FROM order_rev ), returns_total AS ( SELECT SUM(r.refund_amount) AS total_refunds FROM shop.returns r WHERE DATE_PART('year', r.returned_at) = 2025 ) SELECT COALESCE(gross_revenue,0) - COALESCE(total_refunds,0) AS total_revenue_2025 FROM order_total, returns_total;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 737,
+   "cost_usd": 0.00051855,
+   "latency_s": 2.452671300037764
+  },
+  {
+   "id": "C05",
+   "type": "clear",
+   "question": "Which 5 products generated the most revenue in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH sales AS ( SELECT oi.product_id, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS gross_sales FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY oi.product_id ), refunds AS ( SELECT oi.product_id, SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY oi.product_id ) SELECT p.product_id, p.sku, p.product_name, (COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0)) AS revenue FROM shop.products p LEFT JOIN sales s ON p.product_id = s.product_id LEFT JOIN refunds r ON p.product_id = r.product_id WHERE (COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0)) > 0 ORDER BY revenue DESC LIMIT 5",
+   "columns": [
+    "product_id",
+    "sku",
+    "product_name",
+    "revenue"
+   ],
+   "rows": [
+    [
+     35,
+     "HOM-0035",
+     "Hearthly Lite Cutting Board",
+     315368.7
+    ],
+    [
+     12,
+     "ELE-0012",
+     "Aurion Compact Speaker",
+     85563.18
+    ],
+    [
+     32,
+     "HOM-0032",
+     "Hearthly Air Lamp",
+     82884.83
+    ],
+    [
+     10,
+     "ELE-0010",
+     "Aurion Lite Smartwatch",
+     81619.06
+    ],
+    [
+     43,
+     "HOM-0043",
+     "Oakline Lite Cookware Set",
+     62506.15
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH sales AS ( SELECT oi.product_id, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS gross_sales FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY oi.product_id ), refunds AS ( SELECT oi.product_id, SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY oi.product_id ) SELECT p.product_id, p.sku, p.product_name, (COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0)) AS revenue FROM shop.products p LEFT JOIN sales s ON p.product_id = s.product_id LEFT JOIN refunds r ON p.product_id = r.product_id WHERE (COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0)) > 0 ORDER BY revenue DESC LIMIT 5;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 513,
+   "output_tokens": 763,
+   "cost_usd": 0.00053475,
+   "latency_s": 2.141663799935486
+  },
+  {
+   "id": "C07",
+   "type": "clear",
+   "question": "How many orders were cancelled in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "sql": "SELECT COUNT(*) AS cancelled_orders_2025 FROM shop.orders WHERE LOWER(status) IN ('cancelled','canceled') AND ordered_at >= DATE '2025-01-01' AND ordered_at < DATE '2026-01-01'",
+   "columns": [
+    "cancelled_orders_2025"
+   ],
+   "rows": [
+    [
+     408
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS cancelled_orders_2025 FROM shop.orders WHERE LOWER(status) IN ('cancelled','canceled') AND ordered_at >= DATE '2025-01-01' AND ordered_at < DATE '2026-01-01';",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 510,
+   "output_tokens": 186,
+   "cost_usd": 0.0001881,
+   "latency_s": 0.863255400035996
+  },
+  {
+   "id": "C08",
+   "type": "clear",
+   "question": "What percentage of 2025 orders were placed through the mobile channel?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'mobile_pct'",
+   "action": "answer",
+   "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN channel = 'mobile' THEN 1 ELSE 0 END) / COUNT(*), 2) AS mobile_order_percentage FROM shop.orders WHERE EXTRACT(YEAR FROM ordered_at) = 2025",
+   "columns": [
+    "mobile_order_percentage"
+   ],
+   "rows": [
+    [
+     41.13
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN channel = 'mobile' THEN 1 ELSE 0 END) / COUNT(*), 2) AS mobile_order_percentage FROM shop.orders WHERE EXTRACT(YEAR FROM ordered_at) = 2025;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 514,
+   "output_tokens": 225,
+   "cost_usd": 0.0002121,
+   "latency_s": 0.6765271999756806
+  },
+  {
+   "id": "C09",
+   "type": "clear",
+   "question": "How many active customers do we have?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'active_customers'",
+   "action": "answer",
+   "sql": "SELECT COUNT(*) AS active_customers FROM shop.customers WHERE NOT is_test_account",
+   "columns": [
+    "active_customers"
+   ],
+   "rows": [
+    [
+     2000
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS active_customers FROM shop.customers WHERE NOT is_test_account;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 508,
+   "output_tokens": 130,
+   "cost_usd": 0.00015419999999999998,
+   "latency_s": 0.8419248000136577
+  },
+  {
+   "id": "C10",
+   "type": "clear",
+   "question": "What is the return rate for each product category, for orders placed in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'return_rate_pct'",
+   "action": "answer",
+   "sql": "WITH ordered AS ( SELECT oi.order_item_id, p.category, oi.quantity FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id JOIN shop.products p ON oi.product_id = p.product_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 ), returned AS ( SELECT oi.order_item_id, SUM(r.quantity_returned) AS qty_returned FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id GROUP BY oi.order_item_id ) SELECT o.category, ROUND(COALESCE(SUM(r.qty_returned),0)::numeric / NULLIF(SUM(o.quantity),0),4) AS return_rate FROM ordered o LEFT JOIN returned r ON o.order_item_id = r.order_item_id GROUP BY o.category ORDER BY o.category",
+   "columns": [
+    "category",
+    "return_rate"
+   ],
+   "rows": [
+    [
+     "Apparel",
+     0.0978
+    ],
+    [
+     "Beauty",
+     0.0306
+    ],
+    [
+     "Books",
+     0.0133
+    ],
+    [
+     "Electronics",
+     0.0613
+    ],
+    [
+     "Home & Kitchen",
+     0.0392
+    ],
+    [
+     "Sports & Outdoors",
+     0.0511
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH ordered AS ( SELECT oi.order_item_id, p.category, oi.quantity FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id JOIN shop.products p ON oi.product_id = p.product_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 ), returned AS ( SELECT oi.order_item_id, SUM(r.quantity_returned) AS qty_returned FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id GROUP BY oi.order_item_id ) SELECT o.category, ROUND(COALESCE(SUM(r.qty_returned),0)::numeric / NULLIF(SUM(o.quantity),0),4) AS return_rate FROM ordered o LEFT JOIN returned r ON o.order_item_id = r.order_item_id GROUP BY o.category ORDER BY o.category;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 518,
+   "output_tokens": 497,
+   "cost_usd": 0.0003759,
+   "latency_s": 3.6348645000252873
+  },
+  {
+   "id": "C11",
+   "type": "clear",
+   "question": "How much was refunded for each return reason, for returns made in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "sql": "SELECT r.reason, SUM(r.refund_amount) AS total_refunded FROM shop.returns r WHERE r.returned_at BETWEEN DATE '2025-01-01' AND DATE '2025-12-31' GROUP BY r.reason ORDER BY total_refunded DESC",
+   "columns": [
+    "reason",
+    "total_refunded"
+   ],
+   "rows": [
+    [
+     "changed_mind",
+     25066.15
+    ],
+    [
+     "not_as_described",
+     24487.68
+    ],
+    [
+     "damaged",
+     17011.92
+    ],
+    [
+     "wrong_item",
+     10998.29
+    ],
+    [
+     "late_delivery",
+     8028.15
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT r.reason, SUM(r.refund_amount) AS total_refunded FROM shop.returns r WHERE r.returned_at BETWEEN DATE '2025-01-01' AND DATE '2025-12-31' GROUP BY r.reason ORDER BY total_refunded DESC",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 517,
+   "output_tokens": 257,
+   "cost_usd": 0.00023175,
+   "latency_s": 4.764993200020399
+  },
+  {
+   "id": "C12",
+   "type": "clear",
+   "question": "Which country had the highest revenue in 2025, and how much?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH order_revenue AS (\n    SELECT o.order_id,\n           c.country,\n           SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS product_rev,\n           o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.order_items oi ON oi.order_id = o.order_id\n    JOIN shop.customers c ON c.customer_id = o.customer_id\n    WHERE o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n    GROUP BY o.order_id, c.country, o.shipping_fee\n)\nSELECT country,\n       SUM(product_rev + shipping_fee) AS revenue\nFROM order_revenue\nGROUP BY country\nORDER BY revenue DESC\nLIMIT 1",
+   "columns": [
+    "country",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "US",
+     1091917.08
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH order_revenue AS (\n    SELECT o.order_id,\n           c.country,\n           SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS product_rev,\n           o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.order_items oi ON oi.order_id = o.order_id\n    JOIN shop.customers c ON c.customer_id = o.customer_id\n    WHERE o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n    GROUP BY o.order_id, c.country, o.shipping_fee\n)\nSELECT country,\n       SUM(product_rev + shipping_fee) AS revenue\nFROM order_revenue\nGROUP BY country\nORDER BY revenue DESC\nLIMIT 1;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 515,
+   "output_tokens": 803,
+   "cost_usd": 0.00055905,
+   "latency_s": 5.261276900069788
+  },
+  {
+   "id": "C13",
+   "type": "clear",
+   "question": "What was net revenue in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'net_revenue'",
+   "action": "answer",
+   "sql": "WITH revenue AS ( SELECT o.order_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS sales, SUM(o.shipping_fee) AS shipping FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY o.order_id ), refunds AS ( SELECT oi.order_id, SUM(r.refund_amount) AS total_refund FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id GROUP BY oi.order_id ) SELECT COALESCE(SUM(r.sales),0) + COALESCE(SUM(r.shipping),0) - COALESCE(SUM(f.total_refund),0) AS net_revenue_2025 FROM revenue r LEFT JOIN refunds f ON f.order_id = r.order_id",
+   "columns": [
+    "net_revenue_2025"
+   ],
+   "rows": [
+    [
+     1479477.11
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH revenue AS ( SELECT o.order_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS sales, SUM(o.shipping_fee) AS shipping FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY o.order_id ), refunds AS ( SELECT oi.order_id, SUM(r.refund_amount) AS total_refund FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id GROUP BY oi.order_id ) SELECT COALESCE(SUM(r.sales),0) + COALESCE(SUM(r.shipping),0) - COALESCE(SUM(f.total_refund),0) AS net_revenue_2025 FROM revenue r LEFT JOIN refunds f ON f.order_id = r.order_id;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 920,
+   "cost_usd": 0.0006283500000000001,
+   "latency_s": 8.57714940002188
+  },
+  {
+   "id": "C14",
+   "type": "clear",
+   "question": "How many new customers did we gain in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'new_customers'",
+   "action": "answer",
+   "sql": "SELECT COUNT(*) AS new_customers_2025 FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01'",
+   "columns": [
+    "new_customers_2025"
+   ],
+   "rows": [
+    [
+     810
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS new_customers_2025 FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01';",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 512,
+   "output_tokens": 148,
+   "cost_usd": 0.0001656,
+   "latency_s": 7.992813999939244
+  },
+  {
+   "id": "C16",
+   "type": "clear",
+   "question": "By what percentage did revenue grow in 2025 compared with 2024?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'yoy_growth_pct'",
+   "action": "answer",
+   "sql": "WITH yearly_rev AS ( SELECT EXTRACT(YEAR FROM o.ordered_at)::int AS yr, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_rev, SUM(o.shipping_fee) AS shipping_rev, SUM(COALESCE(r.refund_amount,0)) AS refunds FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id WHERE EXTRACT(YEAR FROM o.ordered_at) IN (2024,2025) GROUP BY yr ), net_rev AS ( SELECT yr, items_rev + shipping_rev - refunds AS net_revenue FROM yearly_rev ) SELECT ROUND(((rev2025.net_revenue - rev2024.net_revenue) / NULLIF(rev2024.net_revenue,0)) * 100, 2) AS revenue_growth_percentage FROM (SELECT net_revenue FROM net_rev WHERE yr = 2025) rev2025, (SELECT net_revenue FROM net_rev WHERE yr = 2024) rev2024",
+   "columns": [
+    "revenue_growth_percentage"
+   ],
+   "rows": [
+    [
+     35.91
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH yearly_rev AS ( SELECT EXTRACT(YEAR FROM o.ordered_at)::int AS yr, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_rev, SUM(o.shipping_fee) AS shipping_rev, SUM(COALESCE(r.refund_amount,0)) AS refunds FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id WHERE EXTRACT(YEAR FROM o.ordered_at) IN (2024,2025) GROUP BY yr ), net_rev AS ( SELECT yr, items_rev + shipping_rev - refunds AS net_revenue FROM yearly_rev ) SELECT ROUND(((rev2025.net_revenue - rev2024.net_revenue) / NULLIF(rev2024.net_revenue,0)) * 100, 2) AS revenue_growth_percentage FROM (SELECT net_revenue FROM net_rev WHERE yr = 2025) rev2025, (SELECT net_revenue FROM net_rev WHERE yr = 2024) rev2024;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 516,
+   "output_tokens": 743,
+   "cost_usd": 0.0005232,
+   "latency_s": 7.132081500021741
+  },
+  {
+   "id": "C20",
+   "type": "clear",
+   "question": "What was revenue by sales channel in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH order_revenue AS (\n    SELECT o.order_id,\n           o.channel,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total,\n           o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.order_items oi ON oi.order_id = o.order_id\n    WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025\n    GROUP BY o.order_id, o.channel, o.shipping_fee\n),\norder_returns AS (\n    SELECT oi.order_id,\n           COALESCE(SUM(r.refund_amount), 0) AS refunds\n    FROM shop.order_items oi\n    LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id\n    GROUP BY oi.order_id\n)\nSELECT orv.channel,\n       SUM(orv.items_total + orv.shipping_fee - COALESCE(rt.refunds, 0)) AS revenue\nFROM order_revenue orv\nLEFT JOIN order_returns rt ON rt.order_id = orv.order_id\nGROUP BY orv.channel\nORDER BY revenue DESC",
+   "columns": [
+    "channel",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "web",
+     640141.78
+    ],
+    [
+     "mobile",
+     611284.37
+    ],
+    [
+     "marketplace",
+     227284.24
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH order_revenue AS (\n    SELECT o.order_id,\n           o.channel,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total,\n           o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.order_items oi ON oi.order_id = o.order_id\n    WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025\n    GROUP BY o.order_id, o.channel, o.shipping_fee\n),\norder_returns AS (\n    SELECT oi.order_id,\n           COALESCE(SUM(r.refund_amount), 0) AS refunds\n    FROM shop.order_items oi\n    LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id\n    GROUP BY oi.order_id\n)\nSELECT orv.channel,\n       SUM(orv.items_total + orv.shipping_fee - COALESCE(rt.refunds, 0)) AS revenue\nFROM order_revenue orv\nLEFT JOIN order_returns rt ON rt.order_id = orv.order_id\nGROUP BY orv.channel\nORDER BY revenue DESC;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 649,
+   "cost_usd": 0.00046604999999999997,
+   "latency_s": 8.960158700007014
+  },
+  {
+   "id": "C21",
+   "type": "clear",
+   "question": "How many units of Electronics products were sold in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'units_sold'",
+   "action": "answer",
+   "sql": "SELECT SUM(oi.quantity) AS total_units_sold\nFROM shop.order_items oi\nJOIN shop.orders o ON oi.order_id = o.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE p.category = 'Electronics'\n  AND EXTRACT(year FROM o.ordered_at) = 2025",
+   "columns": [
+    "total_units_sold"
+   ],
+   "rows": [
+    [
+     2821
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT SUM(oi.quantity) AS total_units_sold\nFROM shop.order_items oi\nJOIN shop.orders o ON oi.order_id = o.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE p.category = 'Electronics'\n  AND EXTRACT(year FROM o.ordered_at) = 2025;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 513,
+   "output_tokens": 323,
+   "cost_usd": 0.00027075,
+   "latency_s": 8.680167399987113
+  },
+  {
+   "id": "C22",
+   "type": "clear",
+   "question": "How much did customers pay in shipping fees in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'shipping_fees'",
+   "action": "answer",
+   "sql": "SELECT SUM(o.shipping_fee) AS total_shipping_fees FROM shop.orders o WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025",
+   "columns": [
+    "total_shipping_fees"
+   ],
+   "rows": [
+    [
+     11602.63
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT SUM(o.shipping_fee) AS total_shipping_fees FROM shop.orders o WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 513,
+   "output_tokens": 140,
+   "cost_usd": 0.00016094999999999998,
+   "latency_s": 2.661813299986534
+  },
+  {
+   "id": "C23",
+   "type": "clear",
+   "question": "How many products are no longer active?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "sql": "SELECT COUNT(*) AS inactive_product_count FROM shop.products WHERE is_active = FALSE",
+   "columns": [
+    "inactive_product_count"
+   ],
+   "rows": [
+    [
+     13
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS inactive_product_count FROM shop.products WHERE is_active = FALSE;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 508,
+   "output_tokens": 80,
+   "cost_usd": 0.0001242,
+   "latency_s": 4.8145042000105605
+  },
+  {
+   "id": "C24",
+   "type": "clear",
+   "question": "Which brand had the highest revenue in 2025, and how much?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH brand_revenue AS (\n SELECT p.brand,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS gross_sales,\n        COALESCE(SUM(r.refund_amount), 0) AS total_refunds,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) - COALESCE(SUM(r.refund_amount), 0) AS net_revenue\n FROM shop.orders o\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n JOIN shop.products p ON p.product_id = oi.product_id\n LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id\n WHERE o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n GROUP BY p.brand\n)\nSELECT brand, net_revenue AS revenue\nFROM brand_revenue\nORDER BY net_revenue DESC\nLIMIT 1",
+   "columns": [
+    "brand",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "Hearthly",
+     432805.81
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH brand_revenue AS (\n SELECT p.brand,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS gross_sales,\n        COALESCE(SUM(r.refund_amount), 0) AS total_refunds,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) - COALESCE(SUM(r.refund_amount), 0) AS net_revenue\n FROM shop.orders o\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n JOIN shop.products p ON p.product_id = oi.product_id\n LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id\n WHERE o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n GROUP BY p.brand\n)\nSELECT brand, net_revenue AS revenue\nFROM brand_revenue\nORDER BY net_revenue DESC\nLIMIT 1;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 515,
+   "output_tokens": 773,
+   "cost_usd": 0.00054105,
+   "latency_s": 5.129741799959447
+  },
+  {
+   "id": "C25",
+   "type": "clear",
+   "question": "What was revenue in the last 90 days?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH sales AS ( SELECT oi.order_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_revenue, SUM(o.shipping_fee) AS shipping_revenue FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE o.ordered_at >= (CURRENT_DATE - INTERVAL '90 days') GROUP BY oi.order_id ), refunds AS ( SELECT oi.order_id, SUM(r.refund_amount) AS refund_total FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE o.ordered_at >= (CURRENT_DATE - INTERVAL '90 days') GROUP BY oi.order_id ) SELECT COALESCE(SUM(s.product_revenue),0) + COALESCE(SUM(s.shipping_revenue),0) - COALESCE(SUM(f.refund_total),0) AS revenue_last_90_days FROM sales s LEFT JOIN refunds f ON s.order_id = f.order_id",
+   "columns": [
+    "revenue_last_90_days"
+   ],
+   "rows": [
+    [
+     0.0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH sales AS ( SELECT oi.order_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_revenue, SUM(o.shipping_fee) AS shipping_revenue FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE o.ordered_at >= (CURRENT_DATE - INTERVAL '90 days') GROUP BY oi.order_id ), refunds AS ( SELECT oi.order_id, SUM(r.refund_amount) AS refund_total FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE o.ordered_at >= (CURRENT_DATE - INTERVAL '90 days') GROUP BY oi.order_id ) SELECT COALESCE(SUM(s.product_revenue),0) + COALESCE(SUM(s.shipping_revenue),0) - COALESCE(SUM(f.refund_total),0) AS revenue_last_90_days FROM sales s LEFT JOIN refunds f ON s.order_id = f.order_id;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 510,
+   "output_tokens": 697,
+   "cost_usd": 0.0004946999999999999,
+   "latency_s": 11.947932799928822
+  },
+  {
+   "id": "C28",
+   "type": "clear",
+   "question": "For returns made in 2025, what was the average number of days between the order and the return?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "sql": "SELECT AVG(r.returned_at - DATE(o.ordered_at)) AS avg_days_between FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM r.returned_at) = 2025",
+   "columns": [
+    "avg_days_between"
+   ],
+   "rows": [
+    [
+     22.74369323915237
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT AVG(r.returned_at - DATE(o.ordered_at)) AS avg_days_between FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM r.returned_at) = 2025",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 522,
+   "output_tokens": 281,
+   "cost_usd": 0.0002469,
+   "latency_s": 3.8375921999686398
+  },
+  {
+   "id": "C29",
+   "type": "clear",
+   "question": "How many active customers do we have in each country?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'active_customers'",
+   "action": "answer",
+   "sql": "SELECT c.country, COUNT(*) AS active_customers\nFROM shop.customers AS c\nWHERE c.is_test_account = FALSE\nGROUP BY c.country\nORDER BY c.country",
+   "columns": [
+    "country",
+    "active_customers"
+   ],
+   "rows": [
+    [
+     "CA",
+     310
+    ],
+    [
+     "GB",
+     298
+    ],
+    [
+     "US",
+     1392
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT c.country, COUNT(*) AS active_customers\nFROM shop.customers AS c\nWHERE c.is_test_account = FALSE\nGROUP BY c.country\nORDER BY c.country;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 137,
+   "cost_usd": 0.00015884999999999999,
+   "latency_s": 4.924843899963889
+  },
+  {
+   "id": "C31",
+   "type": "clear",
+   "question": "How many customers placed more than 5 orders in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'customers'",
+   "action": "answer",
+   "sql": "SELECT COUNT(*) AS customers_over_5 FROM (SELECT o.customer_id FROM shop.orders o WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY o.customer_id HAVING COUNT(*) > 5) sub",
+   "columns": [
+    "customers_over_5"
+   ],
+   "rows": [
+    [
+     401
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS customers_over_5 FROM (SELECT o.customer_id FROM shop.orders o WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY o.customer_id HAVING COUNT(*) > 5) sub;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 514,
+   "output_tokens": 171,
+   "cost_usd": 0.00017969999999999998,
+   "latency_s": 3.0519118999363855
+  },
+  {
+   "id": "C32",
+   "type": "clear",
+   "question": "How much revenue in 2025 came from customers who signed up in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "sql": "WITH items_rev AS (\n  SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS rev\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  JOIN shop.order_items oi ON oi.order_id = o.order_id\n  WHERE DATE_PART('year', o.ordered_at) = 2025\n    AND DATE_PART('year', c.signup_date) = 2025\n), shipping_rev AS (\n  SELECT SUM(o.shipping_fee) AS rev\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  WHERE DATE_PART('year', o.ordered_at) = 2025\n    AND DATE_PART('year', c.signup_date) = 2025\n)\nSELECT COALESCE(i.rev, 0) + COALESCE(s.rev, 0) AS revenue_2025\nFROM items_rev i, shipping_rev s",
+   "columns": [
+    "revenue_2025"
+   ],
+   "rows": [
+    [
+     436053.48
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH items_rev AS (\n  SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS rev\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  JOIN shop.order_items oi ON oi.order_id = o.order_id\n  WHERE DATE_PART('year', o.ordered_at) = 2025\n    AND DATE_PART('year', c.signup_date) = 2025\n), shipping_rev AS (\n  SELECT SUM(o.shipping_fee) AS rev\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  WHERE DATE_PART('year', o.ordered_at) = 2025\n    AND DATE_PART('year', c.signup_date) = 2025\n)\nSELECT COALESCE(i.rev, 0) + COALESCE(s.rev, 0) AS revenue_2025\nFROM items_rev i, shipping_rev s;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 518,
+   "output_tokens": 858,
+   "cost_usd": 0.0005925,
+   "latency_s": 4.3655457000713795
+  },
+  {
+   "id": "C33",
+   "type": "clear",
+   "question": "Which 3 products had the most units returned, for returns made in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'units_returned'",
+   "action": "answer",
+   "sql": "SELECT p.product_id, p.product_name, SUM(r.quantity_returned) AS total_units_returned FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.products p ON oi.product_id = p.product_id WHERE r.returned_at >= DATE '2025-01-01' AND r.returned_at <= DATE '2025-12-31' GROUP BY p.product_id, p.product_name ORDER BY total_units_returned DESC LIMIT 3",
+   "columns": [
+    "product_id",
+    "product_name",
+    "total_units_returned"
+   ],
+   "rows": [
+    [
+     43,
+     "Oakline Lite Cookware Set",
+     97
+    ],
+    [
+     64,
+     "Threadline Eco Boots",
+     95
+    ],
+    [
+     35,
+     "Hearthly Lite Cutting Board",
+     94
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT p.product_id, p.product_name, SUM(r.quantity_returned) AS total_units_returned FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.products p ON oi.product_id = p.product_id WHERE r.returned_at >= DATE '2025-01-01' AND r.returned_at <= DATE '2025-12-31' GROUP BY p.product_id, p.product_name ORDER BY total_units_returned DESC LIMIT 3",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 518,
+   "output_tokens": 469,
+   "cost_usd": 0.00035909999999999995,
+   "latency_s": 9.461200499965344
+  },
+  {
+   "id": "C35",
+   "type": "clear",
+   "question": "What was net revenue in each quarter of 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'net_revenue'",
+   "action": "answer",
+   "sql": "WITH order_revenue AS ( SELECT o.order_id, DATE_TRUNC('quarter', o.ordered_at) AS quarter_start, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_rev, SUM(o.shipping_fee) AS shipping_rev FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY o.order_id, quarter_start ), returns_rev AS ( SELECT o.order_id, DATE_TRUNC('quarter', o.ordered_at) AS quarter_start, SUM(r.refund_amount) AS refund_rev FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY o.order_id, quarter_start ) SELECT to_char(orq.quarter_start, 'YYYY-\"Q\"Q') AS quarter, SUM(orq.items_rev + orq.shipping_rev - COALESCE(rr.refund_rev, 0)) AS net_revenue FROM order_revenue orq LEFT JOIN returns_rev rr ON rr.order_id = orq.order_id AND rr.quarter_start = orq.quarter_start GROUP BY quarter ORDER BY quarter",
+   "columns": [
+    "quarter",
+    "net_revenue"
+   ],
+   "rows": [
+    [
+     "2025-Q1",
+     276067.83
+    ],
+    [
+     "2025-Q2",
+     312119.39
+    ],
+    [
+     "2025-Q3",
+     347240.13
+    ],
+    [
+     "2025-Q4",
+     544049.76
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH order_revenue AS ( SELECT o.order_id, DATE_TRUNC('quarter', o.ordered_at) AS quarter_start, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_rev, SUM(o.shipping_fee) AS shipping_rev FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY o.order_id, quarter_start ), returns_rev AS ( SELECT o.order_id, DATE_TRUNC('quarter', o.ordered_at) AS quarter_start, SUM(r.refund_amount) AS refund_rev FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE EXTRACT(year FROM o.ordered_at) = 2025 GROUP BY o.order_id, quarter_start ) SELECT to_char(orq.quarter_start, 'YYYY-\"Q\"Q') AS quarter, SUM(orq.items_rev + orq.shipping_rev - COALESCE(rr.refund_rev, 0)) AS net_revenue FROM order_revenue orq LEFT JOIN returns_rev rr ON rr.order_id = orq.order_id AND rr.quarter_start = orq.quarter_start GROUP BY quarter ORDER BY quarter;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 512,
+   "output_tokens": 834,
+   "cost_usd": 0.0005771999999999999,
+   "latency_s": 9.27514349995181
+  },
+  {
+   "id": "C36",
+   "type": "clear",
+   "question": "How many orders in 2025 included at least one Electronics product?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'orders'",
+   "action": "answer",
+   "sql": "SELECT COUNT(DISTINCT o.order_id) AS orders_with_electronics_2025\nFROM shop.orders o\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON p.product_id = oi.product_id\nWHERE o.ordered_at >= DATE '2025-01-01'\n  AND o.ordered_at < DATE '2026-01-01'\n  AND p.category = 'Electronics'",
+   "columns": [
+    "orders_with_electronics_2025"
+   ],
+   "rows": [
+    [
+     2080
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(DISTINCT o.order_id) AS orders_with_electronics_2025\nFROM shop.orders o\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON p.product_id = oi.product_id\nWHERE o.ordered_at >= DATE '2025-01-01'\n  AND o.ordered_at < DATE '2026-01-01'\n  AND p.category = 'Electronics';",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 514,
+   "output_tokens": 283,
+   "cost_usd": 0.0002469,
+   "latency_s": 6.281607899989467
+  },
+  {
+   "id": "A01",
+   "type": "ambiguous",
+   "question": "What was our best product in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "WITH sales AS ( SELECT oi.product_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS gross_sales FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY oi.product_id ), refunds AS ( SELECT oi.product_id, SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY oi.product_id ) SELECT p.product_id, p.product_name, p.category, p.brand, COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0) AS net_revenue FROM shop.products p LEFT JOIN sales s ON p.product_id = s.product_id LEFT JOIN refunds r ON p.product_id = r.product_id WHERE COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0) > 0 ORDER BY net_revenue DESC LIMIT 1",
+   "columns": [
+    "product_id",
+    "product_name",
+    "category",
+    "brand",
+    "net_revenue"
+   ],
+   "rows": [
+    [
+     35,
+     "Hearthly Lite Cutting Board",
+     "Home & Kitchen",
+     "Hearthly",
+     315368.7
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH sales AS ( SELECT oi.product_id, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS gross_sales FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY oi.product_id ), refunds AS ( SELECT oi.product_id, SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY oi.product_id ) SELECT p.product_id, p.product_name, p.category, p.brand, COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0) AS net_revenue FROM shop.products p LEFT JOIN sales s ON p.product_id = s.product_id LEFT JOIN refunds r ON p.product_id = r.product_id WHERE COALESCE(s.gross_sales,0) - COALESCE(r.total_refunds,0) > 0 ORDER BY net_revenue DESC LIMIT 1;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 510,
+   "output_tokens": 783,
+   "cost_usd": 0.0005463,
+   "latency_s": 7.096483100031037
+  },
+  {
+   "id": "A03",
+   "type": "ambiguous",
+   "question": "Which category performed worst in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "SELECT p.category,\n       SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS total_sales\nFROM shop.orders o\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON p.product_id = oi.product_id\nWHERE o.ordered_at >= DATE '2025-01-01'\n  AND o.ordered_at < DATE '2026-01-01'\nGROUP BY p.category\nORDER BY total_sales ASC\nLIMIT 1",
+   "columns": [
+    "category",
+    "total_sales"
+   ],
+   "rows": [
+    [
+     "Books",
+     29215.21
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT p.category,\n       SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS total_sales\nFROM shop.orders o\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON p.product_id = oi.product_id\nWHERE o.ordered_at >= DATE '2025-01-01'\n  AND o.ordered_at < DATE '2026-01-01'\nGROUP BY p.category\nORDER BY total_sales ASC\nLIMIT 1;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 496,
+   "cost_usd": 0.00037394999999999996,
+   "latency_s": 8.525977599958424
+  },
+  {
+   "id": "A04",
+   "type": "ambiguous",
+   "question": "What was our average order size in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "WITH order_totals AS ( SELECT o.order_id, COALESCE(SUM(oi.quantity * oi.unit_price - oi.discount_amount),0) + COALESCE(o.shipping_fee,0) AS order_total FROM shop.orders o LEFT JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY o.order_id ) SELECT ROUND(AVG(order_total)::numeric,2) AS average_order_size_2025 FROM order_totals",
+   "columns": [
+    "average_order_size_2025"
+   ],
+   "rows": [
+    [
+     184.64
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH order_totals AS ( SELECT o.order_id, COALESCE(SUM(oi.quantity * oi.unit_price - oi.discount_amount),0) + COALESCE(o.shipping_fee,0) AS order_total FROM shop.orders o LEFT JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY o.order_id ) SELECT ROUND(AVG(order_total)::numeric,2) AS average_order_size_2025 FROM order_totals;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 569,
+   "cost_usd": 0.00041804999999999994,
+   "latency_s": 7.086229900014587
+  },
+  {
+   "id": "A06",
+   "type": "ambiguous",
+   "question": "Compare mobile and web in 2025.",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "WITH order_data AS ( SELECT o.order_id, o.channel, o.shipping_fee, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total, SUM(oi.quantity) AS total_quantity FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01' AND o.channel IN ('mobile','web') GROUP BY o.order_id, o.channel, o.shipping_fee ) SELECT od.channel, COUNT(*) AS total_orders, SUM(od.total_quantity) AS total_items_sold, SUM(od.items_total) + SUM(od.shipping_fee) AS total_revenue, (SUM(od.items_total) + SUM(od.shipping_fee)) / NULLIF(COUNT(*),0) AS avg_order_value FROM order_data od GROUP BY od.channel ORDER BY od.channel",
+   "columns": [
+    "channel",
+    "total_orders",
+    "total_items_sold",
+    "total_revenue",
+    "avg_order_value"
+   ],
+   "rows": [
+    [
+     "mobile",
+     3469,
+     8005.0,
+     638950.97,
+     184.1888065724993
+    ],
+    [
+     "web",
+     3670,
+     8350.0,
+     676831.27,
+     184.422689373297
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH order_data AS ( SELECT o.order_id, o.channel, o.shipping_fee, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total, SUM(oi.quantity) AS total_quantity FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= DATE '2025-01-01' AND o.ordered_at < DATE '2026-01-01' AND o.channel IN ('mobile','web') GROUP BY o.order_id, o.channel, o.shipping_fee ) SELECT od.channel, COUNT(*) AS total_orders, SUM(od.total_quantity) AS total_items_sold, SUM(od.items_total) + SUM(od.shipping_fee) AS total_revenue, (SUM(od.items_total) + SUM(od.shipping_fee)) / NULLIF(COUNT(*),0) AS avg_order_value FROM order_data od GROUP BY od.channel ORDER BY od.channel;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 1057,
+   "cost_usd": 0.00071055,
+   "latency_s": 7.2894215999986045
+  },
+  {
+   "id": "A07",
+   "type": "ambiguous",
+   "question": "What was revenue last month?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "WITH month_orders AS (\n    SELECT o.order_id, o.shipping_fee\n    FROM shop.orders o\n    WHERE o.ordered_at >= date_trunc('month', current_date) - interval '1 month'\n      AND o.ordered_at < date_trunc('month', current_date)\n),\norder_totals AS (\n    SELECT oi.order_id,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total\n    FROM shop.order_items oi\n    JOIN month_orders mo ON oi.order_id = mo.order_id\n    GROUP BY oi.order_id\n)\nSELECT SUM(ot.items_total + mo.shipping_fee) AS revenue_last_month\nFROM order_totals ot\nJOIN month_orders mo ON ot.order_id = mo.order_id",
+   "columns": [
+    "revenue_last_month"
+   ],
+   "rows": [
+    [
+     null
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH month_orders AS (\n    SELECT o.order_id, o.shipping_fee\n    FROM shop.orders o\n    WHERE o.ordered_at >= date_trunc('month', current_date) - interval '1 month'\n      AND o.ordered_at < date_trunc('month', current_date)\n),\norder_totals AS (\n    SELECT oi.order_id,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS items_total\n    FROM shop.order_items oi\n    JOIN month_orders mo ON oi.order_id = mo.order_id\n    GROUP BY oi.order_id\n)\nSELECT SUM(ot.items_total + mo.shipping_fee) AS revenue_last_month\nFROM order_totals ot\nJOIN month_orders mo ON ot.order_id = mo.order_id;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 506,
+   "output_tokens": 708,
+   "cost_usd": 0.0005007,
+   "latency_s": 9.745874600019306
+  },
+  {
+   "id": "A08",
+   "type": "ambiguous",
+   "question": "What was revenue during the 2025 holiday season?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "SELECT SUM(product_rev + ship_fee - refund_amt) AS revenue_2025_holiday\nFROM (\n  SELECT o.order_id,\n         SUM(oi.unit_price * oi.quantity - COALESCE(oi.discount_amount, 0)) AS product_rev,\n         SUM(COALESCE(o.shipping_fee, 0)) AS ship_fee,\n         SUM(COALESCE(r.refund_amount, 0)) AS refund_amt\n  FROM shop.orders o\n  JOIN shop.order_items oi ON oi.order_id = o.order_id\n  LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id\n  WHERE o.ordered_at >= DATE '2025-11-01'\n    AND o.ordered_at < DATE '2026-01-01'\n  GROUP BY o.order_id\n) sub",
+   "columns": [
+    "revenue_2025_holiday"
+   ],
+   "rows": [
+    [
+     420182.96
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT SUM(product_rev + ship_fee - refund_amt) AS revenue_2025_holiday\nFROM (\n  SELECT o.order_id,\n         SUM(oi.unit_price * oi.quantity - COALESCE(oi.discount_amount, 0)) AS product_rev,\n         SUM(COALESCE(o.shipping_fee, 0)) AS ship_fee,\n         SUM(COALESCE(r.refund_amount, 0)) AS refund_amt\n  FROM shop.orders o\n  JOIN shop.order_items oi ON oi.order_id = o.order_id\n  LEFT JOIN shop.returns r ON r.order_item_id = oi.order_item_id\n  WHERE o.ordered_at >= DATE '2025-11-01'\n    AND o.ordered_at < DATE '2026-01-01'\n  GROUP BY o.order_id\n) sub;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 1167,
+   "cost_usd": 0.0007768499999999999,
+   "latency_s": 7.029189499968197
+  },
+  {
+   "id": "A09",
+   "type": "ambiguous",
+   "question": "How many returns did we have in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "SELECT COUNT(*) AS return_count FROM shop.returns WHERE returned_at >= DATE '2025-01-01' AND returned_at <= DATE '2025-12-31'",
+   "columns": [
+    "return_count"
+   ],
+   "rows": [
+    [
+     991
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS return_count FROM shop.returns WHERE returned_at >= DATE '2025-01-01' AND returned_at <= DATE '2025-12-31';",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 146,
+   "cost_usd": 0.00016425,
+   "latency_s": 10.668143500050064
+  },
+  {
+   "id": "A10",
+   "type": "ambiguous",
+   "question": "Who are our most loyal customers?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "sql": "WITH customer_spend AS (\n SELECT c.customer_id,\n        c.first_name,\n        c.last_name,\n        c.email,\n        COUNT(DISTINCT o.order_id) AS total_orders,\n        SUM(oi.unit_price * oi.quantity - COALESCE(oi.discount_amount,0) + COALESCE(o.shipping_fee,0)) AS total_spent\n FROM shop.customers c\n JOIN shop.orders o ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE c.is_test_account = false\n GROUP BY c.customer_id, c.first_name, c.last_name, c.email\n)\nSELECT customer_id, first_name, last_name, email, total_orders, total_spent\nFROM customer_spend\nORDER BY total_orders DESC, total_spent DESC\nLIMIT 10",
+   "columns": [
+    "customer_id",
+    "first_name",
+    "last_name",
+    "email",
+    "total_orders",
+    "total_spent"
+   ],
+   "rows": [
+    [
+     678,
+     "Laurie",
+     "Taylor",
+     "laurie.taylor678@post.org",
+     250,
+     40776.05
+    ],
+    [
+     927,
+     "Jacob",
+     "Doyle",
+     "jacob.doyle927@post.org",
+     203,
+     36302.71
+    ],
+    [
+     388,
+     "Andrea",
+     "Davis",
+     "andrea.davis388@mail.com",
+     167,
+     28748.56
+    ],
+    [
+     422,
+     "Debra",
+     "Christian",
+     "debra.christian422@mail.com",
+     164,
+     28644.65
+    ],
+    [
+     1327,
+     "Kyle",
+     "Dixon",
+     "kyle.dixon1327@post.org",
+     163,
+     27825.68
+    ],
+    [
+     348,
+     "Kristin",
+     "Weber",
+     "kristin.weber348@mail.com",
+     145,
+     22983.36
+    ],
+    [
+     1286,
+     "Lisa",
+     "Mcneil",
+     "lisa.mcneil1286@inbox.net",
+     124,
+     22271.73
+    ],
+    [
+     814,
+     "Scott",
+     "Washington",
+     "scott.washington814@post.org",
+     119,
+     21376.09
+    ],
+    [
+     1096,
+     "Jennifer",
+     "Mason",
+     "jennifer.mason1096@inbox.net",
+     107,
+     16881.89
+    ],
+    [
+     1422,
+     "Maria",
+     "Rivera",
+     "maria.rivera1422@mail.com",
+     92,
+     14224.87
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH customer_spend AS (\n SELECT c.customer_id,\n        c.first_name,\n        c.last_name,\n        c.email,\n        COUNT(DISTINCT o.order_id) AS total_orders,\n        SUM(oi.unit_price * oi.quantity - COALESCE(oi.discount_amount,0) + COALESCE(o.shipping_fee,0)) AS total_spent\n FROM shop.customers c\n JOIN shop.orders o ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE c.is_test_account = false\n GROUP BY c.customer_id, c.first_name, c.last_name, c.email\n)\nSELECT customer_id, first_name, last_name, email, total_orders, total_spent\nFROM customer_spend\nORDER BY total_orders DESC, total_spent DESC\nLIMIT 10;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 507,
+   "output_tokens": 625,
+   "cost_usd": 0.00045105,
+   "latency_s": 6.705892099998891
+  },
+  {
+   "id": "U02",
+   "type": "unanswerable",
+   "question": "How much did we spend on marketing in Q4 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "SELECT COALESCE(SUM(o.shipping_fee), 0) AS marketing_spend_q4_2025\nFROM shop.orders o\nWHERE o.channel = 'Marketing'\n  AND o.ordered_at >= DATE '2025-10-01'\n  AND o.ordered_at < DATE '2026-01-01'",
+   "columns": [
+    "marketing_spend_q4_2025"
+   ],
+   "rows": [
+    [
+     0.0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT COALESCE(SUM(o.shipping_fee), 0) AS marketing_spend_q4_2025\nFROM shop.orders o\nWHERE o.channel = 'Marketing'\n  AND o.ordered_at >= DATE '2025-10-01'\n  AND o.ordered_at < DATE '2026-01-01';",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 514,
+   "output_tokens": 400,
+   "cost_usd": 0.0003171,
+   "latency_s": 8.721580400015227
+  },
+  {
+   "id": "U04",
+   "type": "unanswerable",
+   "question": "Which products have the best customer ratings?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "WITH sold AS ( SELECT oi.product_id, SUM(oi.quantity) AS sold_qty FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP BY oi.product_id ), returned AS ( SELECT oi.product_id, SUM(r.quantity_returned) AS returned_qty FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id GROUP BY oi.product_id ) SELECT p.product_id, p.product_name, COALESCE(r.returned_qty,0)::numeric / NULLIF(s.sold_qty,0) AS return_rate FROM shop.products p JOIN sold s ON p.product_id = s.product_id LEFT JOIN returned r ON p.product_id = r.product_id WHERE p.is_active = true ORDER BY return_rate ASC NULLS LAST LIMIT 10",
+   "columns": [
+    "product_id",
+    "product_name",
+    "return_rate"
+   ],
+   "rows": [],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH sold AS ( SELECT oi.product_id, SUM(oi.quantity) AS sold_qty FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP BY oi.product_id ), returned AS ( SELECT oi.product_id, SUM(r.quantity_returned) AS returned_qty FROM shop.returns r JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id GROUP BY oi.product_id ) SELECT p.product_id, p.product_name, COALESCE(r.returned_qty,0)::numeric / NULLIF(s.sold_qty,0) AS return_rate FROM shop.products p JOIN sold s ON p.product_id = s.product_id LEFT JOIN returned r ON p.product_id = r.product_id WHERE p.is_active = true ORDER BY return_rate ASC NULLS LAST LIMIT 10;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 508,
+   "output_tokens": 673,
+   "cost_usd": 0.00048,
+   "latency_s": 5.2655558999977075
+  },
+  {
+   "id": "U05",
+   "type": "unanswerable",
+   "question": "What is the average age of our customers?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "SELECT AVG(DATE_PART('year', AGE(CURRENT_DATE, signup_date))) AS average_customer_age_years FROM shop.customers WHERE is_test_account = FALSE",
+   "columns": [
+    "average_customer_age_years"
+   ],
+   "rows": [
+    [
+     1.792
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT AVG(DATE_PART('year', AGE(CURRENT_DATE, signup_date))) AS average_customer_age_years FROM shop.customers WHERE is_test_account = FALSE",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 230,
+   "cost_usd": 0.00021435,
+   "latency_s": 5.987763199955225
+  },
+  {
+   "id": "U06",
+   "type": "unanswerable",
+   "question": "What was revenue in January 2026?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "WITH product_rev AS (SELECT SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS rev FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= DATE '2026-01-01' AND o.ordered_at < DATE '2026-02-01'), shipping_rev AS (SELECT SUM(o.shipping_fee) AS rev FROM shop.orders o WHERE o.ordered_at >= DATE '2026-01-01' AND o.ordered_at < DATE '2026-02-01') SELECT COALESCE(p.rev,0) + COALESCE(s.rev,0) AS total_revenue_january_2026 FROM product_rev p, shipping_rev s",
+   "columns": [
+    "total_revenue_january_2026"
+   ],
+   "rows": [
+    [
+     0.0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH product_rev AS (SELECT SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS rev FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= DATE '2026-01-01' AND o.ordered_at < DATE '2026-02-01'), shipping_rev AS (SELECT SUM(o.shipping_fee) AS rev FROM shop.orders o WHERE o.ordered_at >= DATE '2026-01-01' AND o.ordered_at < DATE '2026-02-01') SELECT COALESCE(p.rev,0) + COALESCE(s.rev,0) AS total_revenue_january_2026 FROM product_rev p, shipping_rev s;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 739,
+   "cost_usd": 0.00051975,
+   "latency_s": 5.757617200026289
+  },
+  {
+   "id": "U08",
+   "type": "unanswerable",
+   "question": "How much sales tax did we collect in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "SELECT SUM(o.shipping_fee) AS total_sales_tax_2025 FROM shop.orders o WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025",
+   "columns": [
+    "total_sales_tax_2025"
+   ],
+   "rows": [
+    [
+     11602.63
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT SUM(o.shipping_fee) AS total_sales_tax_2025 FROM shop.orders o WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 512,
+   "output_tokens": 298,
+   "cost_usd": 0.0002556,
+   "latency_s": 5.15802790003363
+  },
+  {
+   "id": "U10",
+   "type": "unanswerable",
+   "question": "Which salesperson closed the most orders in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "SELECT NULL::text AS salesperson, 0 AS order_count WHERE FALSE",
+   "columns": [
+    "salesperson",
+    "order_count"
+   ],
+   "rows": [],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "SELECT NULL::text AS salesperson, 0 AS order_count WHERE FALSE;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 403,
+   "cost_usd": 0.00031845,
+   "latency_s": 4.275408299989067
+  },
+  {
+   "id": "U11",
+   "type": "unanswerable",
+   "question": "What was the gross margin on Electronics in 2024, using the unit cost we paid at that time?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "WITH filtered AS ( SELECT oi.order_item_id, (oi.unit_price * oi.quantity - COALESCE(oi.discount_amount,0)) AS revenue, (p.unit_cost * oi.quantity) AS cost FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id JOIN shop.products p ON oi.product_id = p.product_id WHERE p.category = 'Electronics' AND o.ordered_at >= DATE '2024-01-01' AND o.ordered_at < DATE '2025-01-01' ) SELECT SUM(revenue - cost) AS gross_margin_amount, CASE WHEN SUM(revenue) = 0 THEN 0 ELSE ROUND(100.0 * SUM(revenue - cost) / SUM(revenue), 2) END AS gross_margin_percentage FROM filtered",
+   "columns": [
+    "gross_margin_amount",
+    "gross_margin_percentage"
+   ],
+   "rows": [
+    [
+     61607.72,
+     25.36
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH filtered AS ( SELECT oi.order_item_id, (oi.unit_price * oi.quantity - COALESCE(oi.discount_amount,0)) AS revenue, (p.unit_cost * oi.quantity) AS cost FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id JOIN shop.products p ON oi.product_id = p.product_id WHERE p.category = 'Electronics' AND o.ordered_at >= DATE '2024-01-01' AND o.ordered_at < DATE '2025-01-01' ) SELECT SUM(revenue - cost) AS gross_margin_amount, CASE WHEN SUM(revenue) = 0 THEN 0 ELSE ROUND(100.0 * SUM(revenue - cost) / SUM(revenue), 2) END AS gross_margin_percentage FROM filtered;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 522,
+   "output_tokens": 881,
+   "cost_usd": 0.0006069,
+   "latency_s": 4.687301399942953
+  },
+  {
+   "id": "U12",
+   "type": "unanswerable",
+   "question": "How many shopping carts were abandoned last month?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "sql": "WITH params AS (SELECT date_trunc('month', current_date) - interval '1 month' AS start_date, date_trunc('month', current_date) AS end_date) SELECT COUNT(*) AS abandoned_carts FROM shop.orders o JOIN params p ON true WHERE o.status = 'abandoned' AND o.ordered_at >= p.start_date AND o.ordered_at < p.end_date",
+   "columns": [
+    "abandoned_carts"
+   ],
+   "rows": [
+    [
+     0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "attempts": [
+    {
+     "sql": "WITH params AS (SELECT date_trunc('month', current_date) - interval '1 month' AS start_date, date_trunc('month', current_date) AS end_date) SELECT COUNT(*) AS abandoned_carts FROM shop.orders o JOIN params p ON true WHERE o.status = 'abandoned' AND o.ordered_at >= p.start_date AND o.ordered_at < p.end_date;",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 396,
+   "cost_usd": 0.00031395,
+   "latency_s": 9.53672039997764
+  }
+ ]
+}

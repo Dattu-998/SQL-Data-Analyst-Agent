@@ -1,0 +1,22 @@
+{
+ "id": "C29",
+ "columns": [
+  "country",
+  "active_customers"
+ ],
+ "rows": [
+  [
+   "CA",
+   193
+  ],
+  [
+   "GB",
+   182
+  ],
+  [
+   "US",
+   873
+  ]
+ ],
+ "ordered": false
+}

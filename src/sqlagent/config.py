@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     llm_provider: str = ""
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("")
+    llm_base_url: str = ""  # empty = Anthropic directly; set for an Anthropic-compatible provider
 
     def conninfo(self, role: str) -> str:
         """libpq connection string for 'shop_owner' or 'agent_ro'."""

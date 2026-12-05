@@ -67,7 +67,8 @@ def main(files):
     GOLD_DIR.mkdir(parents=True, exist_ok=True)
     questions = []
     for f in files:
-        questions += yaml.safe_load(Path(f).read_text(encoding="utf-8"))
+        questions += [q for q in yaml.safe_load(Path(f).read_text(encoding="utf-8")) if "gold_sql" in q]
+    questions.sort(key=lambda q: q["id"])
 
     ids = [q["id"] for q in questions]
     assert len(ids) == len(set(ids)), "duplicate question ids"
@@ -88,7 +89,8 @@ def main(files):
                 encoding="utf-8")
             preview = rows[0] if len(rows) == 1 else f"{len(rows)} rows"
             print(f"{q['id']}  {str(preview):<40}  {q['question']}")
-            review += [f"## {q['id']} · {q['difficulty']} · {'reviewed' if q.get('reviewed') else 'not reviewed'}",
+            review += [f"## {q['id']} · {q['difficulty']} · {q['split']} · "
+                       f"{'reviewed' if q.get('reviewed') else 'not reviewed'}",
                        "", f"**{q['question']}**", "",
                        f"Traps: {', '.join(q['traps'])}", "",
                        "```sql", q["gold_sql"].strip(), "```", "",
@@ -102,4 +104,4 @@ def main(files):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or sorted((ROOT / "eval").glob("questions_*.yaml")))
+    main(sys.argv[1:] or [ROOT / "eval" / "dev.yaml", ROOT / "eval" / "holdout.yaml"])

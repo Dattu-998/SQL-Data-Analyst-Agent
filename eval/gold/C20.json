@@ -1,0 +1,22 @@
+{
+ "id": "C20",
+ "columns": [
+  "channel",
+  "revenue"
+ ],
+ "rows": [
+  [
+   "marketplace",
+   224435.92
+  ],
+  [
+   "mobile",
+   604929.04
+  ],
+  [
+   "web",
+   639465.9
+  ]
+ ],
+ "ordered": false
+}

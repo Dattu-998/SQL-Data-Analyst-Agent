@@ -1,0 +1,14 @@
+{
+ "id": "C24",
+ "columns": [
+  "brand",
+  "revenue"
+ ],
+ "rows": [
+  [
+   "Hearthly",
+   427289.04
+  ]
+ ],
+ "ordered": true
+}

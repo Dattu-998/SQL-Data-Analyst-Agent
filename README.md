@@ -3,8 +3,10 @@
 A PostgreSQL SQL agent that decides whether to **answer, ask or refuse**, and a small, reproducible
 evaluation of how often it is confidently wrong, and which safeguards reduce that.
 
-> Status: Milestone 1 in progress. Schema, deterministic seed data, read-only role tests,
-> glossary and 18 of 36 clear questions done. Still to write: 18 clear, 12 ambiguous, 12 unanswerable.
+> Status: Milestones 1 and 2 built. 60 test questions with verified answers, the baseline agent,
+> result comparison and scoring all work and are tested. The baseline has not been scored against
+> Baseline scored on the dev split with `openai/gpt-oss-120b` on Groq: silent wrong rate 90%,
+> clear-question accuracy 16.7%. Failure analysis in `docs/baseline_review.md`.
 
 ## Safeguards under test
 
@@ -16,7 +18,8 @@ evaluation of how often it is confidently wrong, and which safeguards reduce tha
 | Answer receipt   | Shows the SQL, tables used and assumptions made                 |
 
 Four versions are compared on the same questions: plain LLM + schema, then + glossary,
-+ ambiguity check, + result checks. Main metric: **silent wrong rate**.
++ ambiguity check, + result checks. Main metric: **silent wrong rate**. How each answer is
+scored: [docs/metrics.md](docs/metrics.md).
 
 ## Data
 
@@ -29,15 +32,31 @@ and order lines with two returns.
 
 Definitions of revenue, active customer, return rate and the rest: [docs/glossary.md](docs/glossary.md).
 
+## Test questions
+
+60 questions, written before the agent: 36 clear (each with gold SQL and a saved result),
+12 ambiguous (each says what is unclear and the clarifying question expected),
+12 unanswerable (each says which data is missing).
+
+| File | Questions | Use |
+|---|---|---|
+| `eval/dev.yaml` | 40 (24 clear, 8 ambiguous, 8 unanswerable) | Free to use while building |
+| `eval/holdout.yaml` | 20 (12 clear, 4 ambiguous, 4 unanswerable) | Scored once, in the final run |
+
+Every gold answer is computed twice: by its SQL, and independently in plain Python
+(`tests/test_gold_crosscheck.py`). Human review status: `reviewed:` field on each question,
+review sheet in [docs/gold_review.md](docs/gold_review.md).
+
 ## Layout
 
 ```
-db/         SQL: 00_setup.sql (roles, database), schema.sql (tables)
-docs/       glossary, decisions log, gold answer review sheet
-eval/       test questions (questions_*.yaml) and gold answers (gold/*.json)
-scripts/    setup and check scripts
-src/sqlagent/  the agent package
-tests/      pytest
+db/            SQL: 00_setup.sql (roles, database), schema.sql (tables)
+docs/          glossary, metrics, decisions log, gold answer review sheet
+eval/          dev.yaml, holdout.yaml, gold/*.json (gold results)
+results/       saved scoring runs: metrics table and every failure
+scripts/       setup, rebuild, gold and scoring scripts
+src/sqlagent/  agent, LLM client, SQL safety check and executor, comparison, scoring
+tests/         pytest
 ```
 
 ## Setup (Windows)
@@ -45,29 +64,45 @@ tests/      pytest
 1. Create the virtual environment and install dependencies:
    ```powershell
    py -3.12 -m venv .venv
-   .\.venv\Scripts\python -m pip install -r requirements.txt
+   .\.venv\Scripts\python -m pip install -r requirements.lock
    ```
-2. Copy `.env.example` to `.env` and set the two role passwords.
+2. Copy `.env.example` to `.env`. Set the two role passwords to anything you like, and
+   `LLM_API_KEY` to a Groq API key (https://console.groq.com; needed only for scoring with the real
+   model). To use Claude instead, set `LLM_PROVIDER=anthropic` and an Anthropic key.
 3. Create the database and roles (prompts for the `postgres` superuser password):
    ```powershell
-   .\scripts\setup_db.ps1
+   powershell -ExecutionPolicy Bypass -File .\scripts\setup_db.ps1
    ```
 4. Check connections and that the agent role cannot write:
    ```powershell
    .\.venv\Scripts\python scripts\check_env.py
    ```
-5. Build the tables and load the synthetic data (re-run any time; same data every time):
+5. Build the tables and load the synthetic data (re-run any time; same data every time).
+   Expected fingerprint: `56ba4b4dbec0088f4bf826410136d2c5`.
    ```powershell
    .\.venv\Scripts\python scripts\rebuild_db.py
    ```
-6. Run the gold queries and regenerate `docs/gold_review.md`:
-   ```powershell
-   .\.venv\Scripts\python scripts\run_gold.py
-   ```
-7. Run the tests:
+6. Run the tests:
    ```powershell
    .\.venv\Scripts\python -m pytest
    ```
+
+## Scoring
+
+```powershell
+.\.venv\Scripts\python scripts\score.py --llm oracle
+```
+Pipeline check with no API key: an "oracle" returns the gold SQL, so result accuracy must be 100%.
+
+```powershell
+.\.venv\Scripts\python scripts\score.py --ids C03,C05,C09,C13,C25 --show
+```
+A few questions against the real model, printing each query and result. Not saved.
+
+```powershell
+.\.venv\Scripts\python scripts\score.py
+```
+Scores the baseline on the 40 dev questions and saves `results/baseline_dev.json` and `.md`.
 
 ## Scope
 
