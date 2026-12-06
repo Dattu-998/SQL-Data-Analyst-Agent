@@ -8,6 +8,7 @@ Two independent guards:
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -24,9 +25,18 @@ from .db import connect
 FORBIDDEN = (exp.Insert, exp.Update, exp.Delete, exp.Merge, exp.Create, exp.Drop, exp.Alter,
              exp.TruncateTable, exp.Command, exp.Into, exp.Lock, exp.Grant, exp.Set, exp.Copy)
 READ_ROOTS = (exp.Select, exp.Union, exp.Intersect, exp.Except)
-FORBIDDEN_FUNCTIONS = {"pg_sleep", "pg_read_file", "pg_read_binary_file", "pg_ls_dir", "lo_import",
-                       "lo_export", "dblink", "pg_terminate_backend", "pg_cancel_backend",
-                       "set_config", "pg_advisory_lock"}
+# Functions that sleep, read or write server files, run SQL passed as a string, change
+# settings, touch sequences, or signal other sessions. Matched by name prefix, so variants
+# (pg_sleep_for, dblink_exec, query_to_xml_and_xmlschema) are caught too.
+FORBIDDEN_FUNCTION_PREFIXES = (
+    "pg_sleep", "pg_read", "pg_ls_", "pg_stat_file", "pg_file", "pg_write", "lo_", "dblink",
+    "query_to_xml", "cursor_to_xml", "set_config", "nextval", "setval", "pg_terminate",
+    "pg_cancel", "pg_reload", "pg_rotate", "pg_advisory", "pg_try_advisory", "pg_notify",
+    "pg_stat_reset", "pg_create", "pg_drop", "pg_logical", "pg_replication", "pg_switch",
+    "pg_backup", "pg_promote", "pg_import",
+)
+
+logging.getLogger("sqlglot").setLevel(logging.ERROR)  # it warns on every unsupported command
 
 
 class UnsafeSQL(ValueError):
@@ -49,10 +59,10 @@ def check_sql(sql: str) -> str:
         raise UnsafeSQL(f"only SELECT queries are allowed, got {tree.key.upper()}")
     for node in tree.walk():
         if isinstance(node, FORBIDDEN):
-            raise UnsafeSQL(f"{node.key.upper()} is not allowed")
+            raise UnsafeSQL(f"{node.key.upper()} is not allowed: only read-only SELECT queries can run")
         if isinstance(node, exp.Func):
             name = (node.name if isinstance(node, exp.Anonymous) else node.sql_name()).lower()
-            if name in FORBIDDEN_FUNCTIONS:
+            if name.startswith(FORBIDDEN_FUNCTION_PREFIXES):
                 raise UnsafeSQL(f"function {name}() is not allowed")
     return cleaned
 
@@ -97,7 +107,9 @@ def run_sql(sql: str, row_limit: int | None = None) -> ExecResult:
             columns = [d.name for d in cur.description]
             fetched = cur.fetchmany(row_limit + 1)
     except psycopg.errors.QueryCanceled:
-        return ExecResult(sql=cleaned, error="query timed out", error_kind="timeout",
+        seconds = get_settings().statement_timeout_ms / 1000
+        return ExecResult(sql=cleaned, error=f"query stopped: it ran longer than the {seconds:g} s "
+                          "time limit. Simplify it or filter to fewer rows.", error_kind="timeout",
                           elapsed_s=time.perf_counter() - start)
     except psycopg.Error as exc:
         message = (getattr(exc.diag, "message_primary", None) or str(exc)).strip()

@@ -16,3 +16,11 @@ eval/runs/
 Thumbs.db
 .vscode/
 .idea/
+results/*_oracle.*
+results/*.partial.jsonl
+
+# design tool working files
+.taste-skill/
+
+# local Claude Code settings
+.claude/

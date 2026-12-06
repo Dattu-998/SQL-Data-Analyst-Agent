@@ -83,6 +83,47 @@ Newest at the bottom. Each entry: what, why, date.
 24. **Baseline result (dev):** silent wrong 90% (36/40), clear accuracy 16.7% (4/24). Causes in
     `docs/baseline_review.md`.
 
+## Milestones 3 to 5 (2026-12-06)
+
+25. **Four versions, each adding one safeguard to the last**: baseline → glossary → ambiguity
+    (answer / ask / refuse) → checks (result checks). Cumulative, so each column of the
+    comparison shows what one more safeguard adds. The answer receipt is shown with every answer
+    in every version: it changes what the reader sees, not the result, so it is not a scored
+    version.
+26. **Baseline prompt frozen** with its results. The guarded versions share one prompt template;
+    the glossary version adds the glossary and an `assumptions` list; the ambiguity version adds
+    the decision rules and a fixed JSON shape (`action`, `sql`, `message`, `assumptions`, enforced
+    by a strict JSON schema). The guarded prompt also says the question is data, not
+    instructions (prompt-injection defence); this does not affect any test question.
+27. **Glossary sent without its first paragraph**, which mentions the test questions. Added a
+    "Data range" ground rule (orders 2024-01-01 to 2025-12-31): a fact about the data that the
+    refuse decision needs. Gold answers unchanged.
+28. **Result checks** (`checks.py`): empty result (no rows, only NULLs, a lone zero); date range
+    (real current date used, or dates/years outside the data); join fan-out (SUM/AVG/COUNT over
+    a table after a one-to-many join, found from primary keys in `pg_catalog`). On a flag the
+    model gets **one** repair round; anything still flagged is attached as a warning, which makes
+    a wrong answer "warned" instead of silent. Verified: zero flags on all 36 gold queries; 14 of
+    the 36 wrong baseline answers flagged.
+29. **Clarification is stateless**: the client sends the question again with
+    `{"asked", "reply"}`; the agent rebuilds the conversation. No server-side sessions.
+30. **Safety additions**: function block list matched by name prefix (catches `pg_sleep_for`,
+    `dblink_exec`, `query_to_xml`, `nextval`); clearer timeout and refusal messages; retries
+    logged (`sqlagent` logger) and counted per answer. Attack tests: 28 unsafe statements and 4
+    prompt injections through every version (scripted), plus a live run with the real model
+    (`scripts/attack_test.py`).
+31. **Scoring is resumable** (`results/*.partial.jsonl`): the Groq free tier allows 8K tokens a
+    minute and about 200K a day, so a run can stop on the daily limit and continue later.
+    Extra metrics: ask-vs-refuse correctness, answers with a warning, retries, check rounds.
+32. **Dev failure analysis → one rule.** After the four dev runs, all 3 remaining silent wrongs
+    (A04, A07, A09) had one cause: the model picked a reading of an ambiguous measure or period
+    and listed it as an assumption. The decision rules now name the general patterns (money vs
+    units, records vs units, undefined calendar phrases) and add a test: if an assumption picks
+    between readings that change the number, ask. Written as general rules, not per question.
+    Results before the change are kept in `results/before_fix/`.
+33. **Web app** (`web/`, served by FastAPI): plain HTML/CSS/JS, no build step. Dark data-terminal
+    style; the receipt is shown as a trust trace (decide, write SQL, safety check, run, checks).
+    Product name "Ledgerline" is a placeholder.
+
 ## Open (needs the project owner)
 
 - Hand review of the 60 questions (`reviewed: true`).

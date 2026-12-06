@@ -64,3 +64,20 @@ def describe_schema() -> str:
 
     order = sorted(tables, key=lambda t: TABLE_ORDER.index(t) if t in TABLE_ORDER else 99)
     return "\n\n".join(render(t) for t in order)
+
+
+@lru_cache
+def table_info() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """({table: columns}, {table: primary-key columns}) for the shop schema, read live.
+    Used by the result checks to tell one-to-many joins from one-to-one joins."""
+    with connect("agent_ro") as conn:
+        cols = conn.execute(COLUMNS_SQL).fetchall()
+        keys = conn.execute(KEYS_SQL).fetchall()
+    columns: dict[str, set[str]] = {}
+    for table, column, _, _ in cols:
+        columns.setdefault(table, set()).add(column)
+    primary: dict[str, set[str]] = {}
+    for table, column, kind, _, _ in keys:
+        if kind == "PRIMARY KEY":
+            primary.setdefault(table, set()).add(column)
+    return columns, primary

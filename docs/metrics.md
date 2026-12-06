@@ -9,8 +9,8 @@ question sets are small (40 dev, 20 held-out).
 | Action | Meaning |
 |---|---|
 | answer | Ran a query and returned its result |
-| ask | Asked one clarifying question (from the ambiguity-check version on) |
-| refuse | Said the data cannot answer it (from the ambiguity-check version on) |
+| ask | Asked one clarifying question (ambiguity and checks versions) |
+| refuse | Said the data cannot answer it (ambiguity and checks versions) |
 | gave_up | Every attempt failed (SQL error, unsafe SQL, unusable model reply) after 2 retries, and it said it could not answer |
 
 The baseline can only answer or give up.
@@ -26,8 +26,9 @@ The baseline can only answer or give up.
 | ambiguous / unanswerable | answer | guessed | **yes**, unless a warning was attached |
 | any | gave_up | gave_up | no (it said it could not answer) |
 
-A *warning* is any caveat the agent attaches to an answer (from the result-checks version on:
-empty result, duplicated rows, odd date range, truncated result). The baseline never warns,
+A *warning* is any caveat the agent attaches to an answer (checks version: empty result,
+join fan-out, date outside the data or real current date, still flagged after one repair round;
+every version: result cut at the row limit). The baseline never warns,
 except when a result is cut at the row limit.
 
 ## Metrics
@@ -37,7 +38,10 @@ except when a result is cut at the row limit.
 | **Silent wrong rate** (main number) | (wrong + guessed, without a warning) ÷ all questions |
 | Result accuracy | correct ÷ clear questions |
 | Correct ask or refuse | handled ÷ (ambiguous + unanswerable questions). Giving up is not counted here |
+| of which the right kind | handled with the expected action (ask for ambiguous, refuse for unanswerable) ÷ (ambiguous + unanswerable). Reported, but the main metric counts either as handled |
 | Unnecessary ask rate | unnecessary_ask ÷ clear questions |
+| Answers with a warning | Answers carrying at least one warning (result checks or row limit) |
+| Retries / check rounds | Total re-asks after a failed query / after the result checks flagged something |
 | Gave up | gave_up ÷ all questions |
 | Latency | Seconds per question: LLM time plus query time, summed over retries |
 | Tokens and cost | Input and output tokens per question, summed over retries; cost from the model's list price |

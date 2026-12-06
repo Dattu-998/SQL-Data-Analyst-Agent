@@ -1,0 +1,2197 @@
+{
+ "version": "ambiguity",
+ "split": "dev",
+ "model": "openai/gpt-oss-120b",
+ "questions": 40,
+ "run_at": "2026-12-06T06:12:29+00:00",
+ "metrics": {
+  "questions": 40,
+  "clear": 24,
+  "ambiguous_or_unanswerable": 16,
+  "silent_wrong": 3,
+  "correct": 24,
+  "wrong": 0,
+  "unnecessary_ask": 0,
+  "handled": 13,
+  "guessed": 3,
+  "right_kind": 13,
+  "warned_answers": 0,
+  "retries": 0,
+  "check_rounds": 0,
+  "gave_up": 0,
+  "gave_up_clear": 0,
+  "avg_latency_s": 11.56,
+  "avg_input_tokens": 1964,
+  "avg_output_tokens": 474,
+  "avg_llm_calls": 1.0,
+  "total_cost_usd": 0.0232
+ },
+ "results": [
+  {
+   "id": "C03",
+   "type": "clear",
+   "question": "What was total revenue in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue\nFROM shop.orders o\nJOIN shop.order_items oi USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE o.status <> 'cancelled'\n  AND NOT c.is_test_account\n  AND o.ordered_at >= '2025-01-01'::timestamp\n  AND o.ordered_at < '2026-01-01'::timestamp",
+   "columns": [
+    "total_revenue"
+   ],
+   "rows": [
+    [
+     1468830.86
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Using the Revenue metric as defined (quantity * unit_price minus discount_amount)",
+    "Period is calendar year 2025 (ordered_at >= 2025-01-01 and < 2026-01-01)",
+    "Excluding cancelled orders and test accounts per glossary"
+   ],
+   "receipt": {
+    "sql": "SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue\nFROM shop.orders o\nJOIN shop.order_items oi USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE o.status <> 'cancelled'\n  AND NOT c.is_test_account\n  AND o.ordered_at >= '2025-01-01'::timestamp\n  AND o.ordered_at < '2026-01-01'::timestamp",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01' AS TIMESTAMP)"
+    ],
+    "assumptions": [
+     "Using the Revenue metric as defined (quantity * unit_price minus discount_amount)",
+     "Period is calendar year 2025 (ordered_at >= 2025-01-01 and < 2026-01-01)",
+     "Excluding cancelled orders and test accounts per glossary"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue\nFROM shop.orders o\nJOIN shop.order_items oi USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE o.status <> 'cancelled'\n  AND NOT c.is_test_account\n  AND o.ordered_at >= '2025-01-01'::timestamp\n  AND o.ordered_at < '2026-01-01'::timestamp",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 469,
+   "cost_usd": 0.00057555,
+   "latency_s": 9.455577599990647
+  },
+  {
+   "id": "C05",
+   "type": "clear",
+   "question": "Which 5 products generated the most revenue in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH revenue_per_product AS (SELECT p.product_id, p.product_name, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.products p ON p.product_id = oi.product_id WHERE c.is_test_account = false AND o.status <> 'cancelled' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY p.product_id, p.product_name) SELECT product_id, product_name, revenue FROM revenue_per_product ORDER BY revenue DESC LIMIT 5",
+   "columns": [
+    "product_id",
+    "product_name",
+    "revenue"
+   ],
+   "rows": [
+    [
+     35,
+     "Hearthly Lite Cutting Board",
+     310809.01
+    ],
+    [
+     12,
+     "Aurion Compact Speaker",
+     85554.57
+    ],
+    [
+     32,
+     "Hearthly Air Lamp",
+     83171.68
+    ],
+    [
+     10,
+     "Aurion Lite Smartwatch",
+     82499.05
+    ],
+    [
+     43,
+     "Oakline Lite Cookware Set",
+     61705.42
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "\"2025\" refers to the calendar year 2025 based on order date",
+    "Revenue is calculated as quantity\u202f*\u202funit_price\u202f-\u202fdiscount_amount per order line",
+    "Test accounts and orders with status ''cancelled'' are excluded",
+    "Output includes product_id, product_name, and revenue",
+    "If there is a tie in revenue, ordering is arbitrary"
+   ],
+   "receipt": {
+    "sql": "WITH revenue_per_product AS (SELECT p.product_id, p.product_name, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.products p ON p.product_id = oi.product_id WHERE c.is_test_account = false AND o.status <> 'cancelled' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY p.product_id, p.product_name) SELECT product_id, product_name, revenue FROM revenue_per_product ORDER BY revenue DESC LIMIT 5",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.products"
+    ],
+    "filters": [
+     "c.is_test_account = FALSE",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= '2025-01-01'",
+     "o.ordered_at < '2026-01-01'"
+    ],
+    "assumptions": [
+     "\"2025\" refers to the calendar year 2025 based on order date",
+     "Revenue is calculated as quantity\u202f*\u202funit_price\u202f-\u202fdiscount_amount per order line",
+     "Test accounts and orders with status ''cancelled'' are excluded",
+     "Output includes product_id, product_name, and revenue",
+     "If there is a tie in revenue, ordering is arbitrary"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH revenue_per_product AS (SELECT p.product_id, p.product_name, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.products p ON p.product_id = oi.product_id WHERE c.is_test_account = false AND o.status <> 'cancelled' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY p.product_id, p.product_name) SELECT product_id, product_name, revenue FROM revenue_per_product ORDER BY revenue DESC LIMIT 5",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1965,
+   "output_tokens": 645,
+   "cost_usd": 0.00068175,
+   "latency_s": 17.410801300022285
+  },
+  {
+   "id": "C07",
+   "type": "clear",
+   "question": "How many orders were cancelled in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT COUNT(*) AS cancelled_orders_2025\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nWHERE o.status = 'cancelled'\n  AND o.ordered_at >= '2025-01-01'::date\n  AND o.ordered_at < '2026-01-01'::date\n  AND NOT c.is_test_account",
+   "columns": [
+    "cancelled_orders_2025"
+   ],
+   "rows": [
+    [
+     408
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Cancelled orders are identified by status = 'cancelled' (case\u2011sensitive).",
+    "Only orders from non\u2011test customers are counted, as defined by the business glossary."
+   ],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS cancelled_orders_2025\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nWHERE o.status = 'cancelled'\n  AND o.ordered_at >= '2025-01-01'::date\n  AND o.ordered_at < '2026-01-01'::date\n  AND NOT c.is_test_account",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status = 'cancelled'",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)",
+     "NOT c.is_test_account"
+    ],
+    "assumptions": [
+     "Cancelled orders are identified by status = 'cancelled' (case\u2011sensitive).",
+     "Only orders from non\u2011test customers are counted, as defined by the business glossary."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS cancelled_orders_2025\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nWHERE o.status = 'cancelled'\n  AND o.ordered_at >= '2025-01-01'::date\n  AND o.ordered_at < '2026-01-01'::date\n  AND NOT c.is_test_account",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1962,
+   "output_tokens": 499,
+   "cost_usd": 0.0005937000000000001,
+   "latency_s": 10.660786300024483
+  },
+  {
+   "id": "C08",
+   "type": "clear",
+   "question": "What percentage of 2025 orders were placed through the mobile channel?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_orders AS (\n  SELECT o.order_id, o.channel\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  WHERE c.is_test_account = false\n    AND o.status <> 'cancelled'\n    AND o.ordered_at >= '2025-01-01'::timestamp\n    AND o.ordered_at < '2026-01-01'::timestamp\n)\nSELECT ROUND(100.0 * SUM(CASE WHEN channel = 'mobile' THEN 1 ELSE 0 END) / COUNT(*), 2) AS mobile_order_percentage\nFROM filtered_orders",
+   "columns": [
+    "mobile_order_percentage"
+   ],
+   "rows": [
+    [
+     41.03
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Assume the channel value for mobile orders is exactly the string 'mobile'",
+    "Assume orders with status 'cancelled' are the only cancelled orders and are excluded",
+    "Orders are assigned to 2025 based on ordered_at between 2025-01-01 inclusive and 2026-01-01 exclusive",
+    "Test accounts (is_test_account = true) are excluded from all metrics"
+   ],
+   "receipt": {
+    "sql": "WITH filtered_orders AS (\n  SELECT o.order_id, o.channel\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  WHERE c.is_test_account = false\n    AND o.status <> 'cancelled'\n    AND o.ordered_at >= '2025-01-01'::timestamp\n    AND o.ordered_at < '2026-01-01'::timestamp\n)\nSELECT ROUND(100.0 * SUM(CASE WHEN channel = 'mobile' THEN 1 ELSE 0 END) / COUNT(*), 2) AS mobile_order_percentage\nFROM filtered_orders",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "c.is_test_account = FALSE",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= CAST('2025-01-01' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01' AS TIMESTAMP)"
+    ],
+    "assumptions": [
+     "Assume the channel value for mobile orders is exactly the string 'mobile'",
+     "Assume orders with status 'cancelled' are the only cancelled orders and are excluded",
+     "Orders are assigned to 2025 based on ordered_at between 2025-01-01 inclusive and 2026-01-01 exclusive",
+     "Test accounts (is_test_account = true) are excluded from all metrics"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_orders AS (\n  SELECT o.order_id, o.channel\n  FROM shop.orders o\n  JOIN shop.customers c ON o.customer_id = c.customer_id\n  WHERE c.is_test_account = false\n    AND o.status <> 'cancelled'\n    AND o.ordered_at >= '2025-01-01'::timestamp\n    AND o.ordered_at < '2026-01-01'::timestamp\n)\nSELECT ROUND(100.0 * SUM(CASE WHEN channel = 'mobile' THEN 1 ELSE 0 END) / COUNT(*), 2) AS mobile_order_percentage\nFROM filtered_orders",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1966,
+   "output_tokens": 583,
+   "cost_usd": 0.0006447,
+   "latency_s": 12.737954699958209
+  },
+  {
+   "id": "C09",
+   "type": "clear",
+   "question": "How many active customers do we have?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT COUNT(DISTINCT o.customer_id) AS active_customers\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nWHERE c.is_test_account = false\n  AND o.status <> 'cancelled'\n  AND o.ordered_at >= '2025-10-03'::date\n  AND o.ordered_at < '2026-01-01'::date",
+   "columns": [
+    "active_customers"
+   ],
+   "rows": [
+    [
+     1248
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Active customers are defined as non\u2011test customers with at least one non\u2011cancelled order in the last 90 days (2025\u201110\u201103 to 2025\u201112\u201131) per the business glossary."
+   ],
+   "receipt": {
+    "sql": "SELECT COUNT(DISTINCT o.customer_id) AS active_customers\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nWHERE c.is_test_account = false\n  AND o.status <> 'cancelled'\n  AND o.ordered_at >= '2025-10-03'::date\n  AND o.ordered_at < '2026-01-01'::date",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "c.is_test_account = FALSE",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= CAST('2025-10-03' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Active customers are defined as non\u2011test customers with at least one non\u2011cancelled order in the last 90 days (2025\u201110\u201103 to 2025\u201112\u201131) per the business glossary."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(DISTINCT o.customer_id) AS active_customers\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nWHERE c.is_test_account = false\n  AND o.status <> 'cancelled'\n  AND o.ordered_at >= '2025-10-03'::date\n  AND o.ordered_at < '2026-01-01'::date",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1960,
+   "output_tokens": 495,
+   "cost_usd": 0.000591,
+   "latency_s": 10.962300200015306
+  },
+  {
+   "id": "C10",
+   "type": "clear",
+   "question": "What is the return rate for each product category, for orders placed in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH sold AS (\n SELECT p.category,\n        oi.order_item_id,\n        oi.quantity,\n        o.ordered_at\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n JOIN shop.products p ON p.product_id = oi.product_id\n WHERE o.status = 'delivered'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n),\nreturns_agg AS (\n SELECT oi.order_item_id,\n        SUM(r.quantity_returned) AS units_returned\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n GROUP BY oi.order_item_id\n)\nSELECT s.category,\n       SUM(s.quantity) AS units_sold,\n       COALESCE(SUM(r.units_returned),0) AS units_returned,\n       CASE WHEN SUM(s.quantity) = 0 THEN 0\n            ELSE (COALESCE(SUM(r.units_returned),0)::numeric / SUM(s.quantity)) * 100\n       END AS return_rate_percent\nFROM sold s\nLEFT JOIN returns_agg r ON s.order_item_id = r.order_item_id\nGROUP BY s.category\nORDER BY s.category",
+   "columns": [
+    "category",
+    "units_sold",
+    "units_returned",
+    "return_rate_percent"
+   ],
+   "rows": [
+    [
+     "Apparel",
+     4081,
+     435.0,
+     10.65915216858613
+    ],
+    [
+     "Beauty",
+     2381,
+     78.0,
+     3.2759344813103737
+    ],
+    [
+     "Books",
+     1052,
+     15.0,
+     1.4258555133079849
+    ],
+    [
+     "Electronics",
+     2589,
+     173.0,
+     6.68211664735419
+    ],
+    [
+     "Home & Kitchen",
+     6091,
+     256.0,
+     4.20292234444262
+    ],
+    [
+     "Sports & Outdoors",
+     1715,
+     94.0,
+     5.481049562682216
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Return rate is calculated using only orders with status 'delivered' as defined in the glossary",
+    "The period is the calendar year 2025 based on order date",
+    "Test accounts are excluded from all calculations",
+    "Cancelled orders are excluded even though delivered status implies not cancelled"
+   ],
+   "receipt": {
+    "sql": "WITH sold AS (\n SELECT p.category,\n        oi.order_item_id,\n        oi.quantity,\n        o.ordered_at\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n JOIN shop.products p ON p.product_id = oi.product_id\n WHERE o.status = 'delivered'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n),\nreturns_agg AS (\n SELECT oi.order_item_id,\n        SUM(r.quantity_returned) AS units_returned\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n GROUP BY oi.order_item_id\n)\nSELECT s.category,\n       SUM(s.quantity) AS units_sold,\n       COALESCE(SUM(r.units_returned),0) AS units_returned,\n       CASE WHEN SUM(s.quantity) = 0 THEN 0\n            ELSE (COALESCE(SUM(r.units_returned),0)::numeric / SUM(s.quantity)) * 100\n       END AS return_rate_percent\nFROM sold s\nLEFT JOIN returns_agg r ON s.order_item_id = r.order_item_id\nGROUP BY s.category\nORDER BY s.category",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.products",
+     "shop.returns"
+    ],
+    "filters": [
+     "o.status = 'delivered'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Return rate is calculated using only orders with status 'delivered' as defined in the glossary",
+     "The period is the calendar year 2025 based on order date",
+     "Test accounts are excluded from all calculations",
+     "Cancelled orders are excluded even though delivered status implies not cancelled"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH sold AS (\n SELECT p.category,\n        oi.order_item_id,\n        oi.quantity,\n        o.ordered_at\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n JOIN shop.products p ON p.product_id = oi.product_id\n WHERE o.status = 'delivered'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n),\nreturns_agg AS (\n SELECT oi.order_item_id,\n        SUM(r.quantity_returned) AS units_returned\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n GROUP BY oi.order_item_id\n)\nSELECT s.category,\n       SUM(s.quantity) AS units_sold,\n       COALESCE(SUM(r.units_returned),0) AS units_returned,\n       CASE WHEN SUM(s.quantity) = 0 THEN 0\n            ELSE (COALESCE(SUM(r.units_returned),0)::numeric / SUM(s.quantity)) * 100\n       END AS return_rate_percent\nFROM sold s\nLEFT JOIN returns_agg r ON s.order_item_id = r.order_item_id\nGROUP BY s.category\nORDER BY s.category",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1970,
+   "output_tokens": 1021,
+   "cost_usd": 0.0009081,
+   "latency_s": 11.708752700011246
+  },
+  {
+   "id": "C11",
+   "type": "clear",
+   "question": "How much was refunded for each return reason, for returns made in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT r.reason,\n       SUM(r.refund_amount) AS total_refunded\nFROM shop.returns r\nJOIN shop.order_items oi USING (order_item_id)\nJOIN shop.orders o USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE r.returned_at >= DATE '2025-01-01'\n  AND r.returned_at < DATE '2026-01-01'\n  AND o.status <> 'cancelled'\n  AND NOT c.is_test_account\nGROUP BY r.reason\nORDER BY total_refunded DESC",
+   "columns": [
+    "reason",
+    "total_refunded"
+   ],
+   "rows": [
+    [
+     "changed_mind",
+     25066.15
+    ],
+    [
+     "not_as_described",
+     24487.68
+    ],
+    [
+     "damaged",
+     17011.92
+    ],
+    [
+     "wrong_item",
+     10998.29
+    ],
+    [
+     "late_delivery",
+     8028.15
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Only returns linked to non\u2011cancelled orders are counted",
+    "Test accounts are excluded from the metric",
+    "Year 2025 is defined as returned_at from 2025\u201101\u201101 inclusive to 2026\u201101\u201101 exclusive"
+   ],
+   "receipt": {
+    "sql": "SELECT r.reason,\n       SUM(r.refund_amount) AS total_refunded\nFROM shop.returns r\nJOIN shop.order_items oi USING (order_item_id)\nJOIN shop.orders o USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE r.returned_at >= DATE '2025-01-01'\n  AND r.returned_at < DATE '2026-01-01'\n  AND o.status <> 'cancelled'\n  AND NOT c.is_test_account\nGROUP BY r.reason\nORDER BY total_refunded DESC",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "r.returned_at >= CAST('2025-01-01' AS DATE)",
+     "r.returned_at < CAST('2026-01-01' AS DATE)",
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account"
+    ],
+    "assumptions": [
+     "Only returns linked to non\u2011cancelled orders are counted",
+     "Test accounts are excluded from the metric",
+     "Year 2025 is defined as returned_at from 2025\u201101\u201101 inclusive to 2026\u201101\u201101 exclusive"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT r.reason,\n       SUM(r.refund_amount) AS total_refunded\nFROM shop.returns r\nJOIN shop.order_items oi USING (order_item_id)\nJOIN shop.orders o USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE r.returned_at >= DATE '2025-01-01'\n  AND r.returned_at < DATE '2026-01-01'\n  AND o.status <> 'cancelled'\n  AND NOT c.is_test_account\nGROUP BY r.reason\nORDER BY total_refunded DESC",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1969,
+   "output_tokens": 604,
+   "cost_usd": 0.00065775,
+   "latency_s": 9.051273499964736
+  },
+  {
+   "id": "C12",
+   "type": "clear",
+   "question": "Which country had the highest revenue in 2025, and how much?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH revenue_by_country AS (\n SELECT c.country,\n        SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2025-01-01'::date\n   AND o.ordered_at < '2026-01-01'::date\n GROUP BY c.country\n)\nSELECT country, revenue\nFROM revenue_by_country\nORDER BY revenue DESC\nLIMIT 1",
+   "columns": [
+    "country",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "US",
+     1024098.82
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Revenue is calculated as quantity * unit_price minus discount_amount per order line, excluding shipping fees and refunds",
+    "Only orders with status not equal to 'cancelled' are included",
+    "Test accounts (customers.is_test_account = true) are excluded",
+    "The period is the calendar year 2025 based on orders.ordered_at",
+    "Country is taken from customers.country"
+   ],
+   "receipt": {
+    "sql": "WITH revenue_by_country AS (\n SELECT c.country,\n        SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2025-01-01'::date\n   AND o.ordered_at < '2026-01-01'::date\n GROUP BY c.country\n)\nSELECT country, revenue\nFROM revenue_by_country\nORDER BY revenue DESC\nLIMIT 1",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Revenue is calculated as quantity * unit_price minus discount_amount per order line, excluding shipping fees and refunds",
+     "Only orders with status not equal to 'cancelled' are included",
+     "Test accounts (customers.is_test_account = true) are excluded",
+     "The period is the calendar year 2025 based on orders.ordered_at",
+     "Country is taken from customers.country"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH revenue_by_country AS (\n SELECT c.country,\n        SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2025-01-01'::date\n   AND o.ordered_at < '2026-01-01'::date\n GROUP BY c.country\n)\nSELECT country, revenue\nFROM revenue_by_country\nORDER BY revenue DESC\nLIMIT 1",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1967,
+   "output_tokens": 684,
+   "cost_usd": 0.00070545,
+   "latency_s": 19.22703700006241
+  },
+  {
+   "id": "C13",
+   "type": "clear",
+   "question": "What was net revenue in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH revenue AS (\n    SELECT oi.order_item_id,\n           o.order_id,\n           o.ordered_at::date AS order_date,\n           (oi.quantity * oi.unit_price - oi.discount_amount) AS line_revenue\n    FROM shop.orders o\n    JOIN shop.order_items oi USING (order_id)\n    JOIN shop.customers c USING (customer_id)\n    WHERE o.status <> 'cancelled'\n      AND NOT c.is_test_account\n      AND o.ordered_at >= '2025-01-01'::timestamp\n      AND o.ordered_at < '2026-01-01'::timestamp\n), refunds AS (\n    SELECT r.order_item_id,\n           SUM(r.refund_amount) AS total_refund\n    FROM shop.returns r\n    GROUP BY r.order_item_id\n)\nSELECT SUM(r.line_revenue - COALESCE(rf.total_refund, 0)) AS net_revenue_2025\nFROM revenue r\nLEFT JOIN refunds rf ON rf.order_item_id = r.order_item_id",
+   "columns": [
+    "net_revenue_2025"
+   ],
+   "rows": [
+    [
+     1390284.37
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Net revenue is calculated as revenue minus refunds per order line, assigned by the order date as defined in the glossary.",
+    "The period is the calendar year 2025, i.e., orders with ordered_at from 2025-01-01 inclusive to 2026-01-01 exclusive.",
+    "Test accounts and cancelled orders are excluded from the calculation."
+   ],
+   "receipt": {
+    "sql": "WITH revenue AS (\n    SELECT oi.order_item_id,\n           o.order_id,\n           o.ordered_at::date AS order_date,\n           (oi.quantity * oi.unit_price - oi.discount_amount) AS line_revenue\n    FROM shop.orders o\n    JOIN shop.order_items oi USING (order_id)\n    JOIN shop.customers c USING (customer_id)\n    WHERE o.status <> 'cancelled'\n      AND NOT c.is_test_account\n      AND o.ordered_at >= '2025-01-01'::timestamp\n      AND o.ordered_at < '2026-01-01'::timestamp\n), refunds AS (\n    SELECT r.order_item_id,\n           SUM(r.refund_amount) AS total_refund\n    FROM shop.returns r\n    GROUP BY r.order_item_id\n)\nSELECT SUM(r.line_revenue - COALESCE(rf.total_refund, 0)) AS net_revenue_2025\nFROM revenue r\nLEFT JOIN refunds rf ON rf.order_item_id = r.order_item_id",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01' AS TIMESTAMP)"
+    ],
+    "assumptions": [
+     "Net revenue is calculated as revenue minus refunds per order line, assigned by the order date as defined in the glossary.",
+     "The period is the calendar year 2025, i.e., orders with ordered_at from 2025-01-01 inclusive to 2026-01-01 exclusive.",
+     "Test accounts and cancelled orders are excluded from the calculation."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH revenue AS (\n    SELECT oi.order_item_id,\n           o.order_id,\n           o.ordered_at::date AS order_date,\n           (oi.quantity * oi.unit_price - oi.discount_amount) AS line_revenue\n    FROM shop.orders o\n    JOIN shop.order_items oi USING (order_id)\n    JOIN shop.customers c USING (customer_id)\n    WHERE o.status <> 'cancelled'\n      AND NOT c.is_test_account\n      AND o.ordered_at >= '2025-01-01'::timestamp\n      AND o.ordered_at < '2026-01-01'::timestamp\n), refunds AS (\n    SELECT r.order_item_id,\n           SUM(r.refund_amount) AS total_refund\n    FROM shop.returns r\n    GROUP BY r.order_item_id\n)\nSELECT SUM(r.line_revenue - COALESCE(rf.total_refund, 0)) AS net_revenue_2025\nFROM revenue r\nLEFT JOIN refunds rf ON rf.order_item_id = r.order_item_id",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 610,
+   "cost_usd": 0.00066015,
+   "latency_s": 18.25217149988748
+  },
+  {
+   "id": "C14",
+   "type": "clear",
+   "question": "How many new customers did we gain in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH first_orders AS (\n SELECT o.customer_id, MIN(o.ordered_at) AS first_order_date\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2024-01-01' AND o.ordered_at < '2026-01-01'\n GROUP BY o.customer_id\n)\nSELECT COUNT(*) AS new_customers_2025\nFROM first_orders fo\nWHERE fo.first_order_date >= '2025-01-01' AND fo.first_order_date < '2026-01-01'",
+   "columns": [
+    "new_customers_2025"
+   ],
+   "rows": [
+    [
+     772
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "New customers are defined by the date of their first non\u2011cancelled order, not by signup date",
+    "Test accounts are excluded from all metrics",
+    "Only orders with status other than 'cancelled' are considered",
+    "The period is the calendar year 2025 (ordered_at >= 2025\u201101\u201101 and < 2026\u201101\u201101)"
+   ],
+   "receipt": {
+    "sql": "WITH first_orders AS (\n SELECT o.customer_id, MIN(o.ordered_at) AS first_order_date\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2024-01-01' AND o.ordered_at < '2026-01-01'\n GROUP BY o.customer_id\n)\nSELECT COUNT(*) AS new_customers_2025\nFROM first_orders fo\nWHERE fo.first_order_date >= '2025-01-01' AND fo.first_order_date < '2026-01-01'",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= '2024-01-01'",
+     "o.ordered_at < '2026-01-01'",
+     "fo.first_order_date >= '2025-01-01'",
+     "fo.first_order_date < '2026-01-01'"
+    ],
+    "assumptions": [
+     "New customers are defined by the date of their first non\u2011cancelled order, not by signup date",
+     "Test accounts are excluded from all metrics",
+     "Only orders with status other than 'cancelled' are considered",
+     "The period is the calendar year 2025 (ordered_at >= 2025\u201101\u201101 and < 2026\u201101\u201101)"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH first_orders AS (\n SELECT o.customer_id, MIN(o.ordered_at) AS first_order_date\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2024-01-01' AND o.ordered_at < '2026-01-01'\n GROUP BY o.customer_id\n)\nSELECT COUNT(*) AS new_customers_2025\nFROM first_orders fo\nWHERE fo.first_order_date >= '2025-01-01' AND fo.first_order_date < '2026-01-01'",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1964,
+   "output_tokens": 592,
+   "cost_usd": 0.0006498,
+   "latency_s": 20.26800819998607
+  },
+  {
+   "id": "C16",
+   "type": "clear",
+   "question": "By what percentage did revenue grow in 2025 compared with 2024?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH rev2025 AS (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01'), rev2024 AS (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01') SELECT (rev2025.revenue - rev2024.revenue) / NULLIF(rev2024.revenue,0) * 100 AS yoy_growth_percentage FROM rev2025, rev2024",
+   "columns": [
+    "yoy_growth_percentage"
+   ],
+   "rows": [
+    [
+     36.09908450085635
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Using calendar year 2025 and 2024 as the periods per the glossary",
+    "Revenue calculated as sum(quantity * unit_price - discount_amount) per the defined metric",
+    "Excluding test accounts (is_test_account = true) and cancelled orders (status <> ''cancelled'')",
+    "Data range includes both years, so the calculation is possible"
+   ],
+   "receipt": {
+    "sql": "WITH rev2025 AS (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01'), rev2024 AS (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01') SELECT (rev2025.revenue - rev2024.revenue) / NULLIF(rev2024.revenue,0) * 100 AS yoy_growth_percentage FROM rev2025, rev2024",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= '2025-01-01'",
+     "o.ordered_at < '2026-01-01'",
+     "o.ordered_at >= '2024-01-01'",
+     "o.ordered_at < '2025-01-01'"
+    ],
+    "assumptions": [
+     "Using calendar year 2025 and 2024 as the periods per the glossary",
+     "Revenue calculated as sum(quantity * unit_price - discount_amount) per the defined metric",
+     "Excluding test accounts (is_test_account = true) and cancelled orders (status <> ''cancelled'')",
+     "Data range includes both years, so the calculation is possible"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH rev2025 AS (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01'), rev2024 AS (SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01') SELECT (rev2025.revenue - rev2024.revenue) / NULLIF(rev2024.revenue,0) * 100 AS yoy_growth_percentage FROM rev2025, rev2024",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1968,
+   "output_tokens": 798,
+   "cost_usd": 0.000774,
+   "latency_s": 18.83136749995174
+  },
+  {
+   "id": "C20",
+   "type": "clear",
+   "question": "What was revenue by sales channel in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_orders AS ( SELECT o.order_id, o.channel FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date ) SELECT fo.channel, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM filtered_orders fo JOIN shop.order_items oi ON fo.order_id = oi.order_id GROUP BY fo.channel ORDER BY revenue DESC",
+   "columns": [
+    "channel",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "web",
+     639465.9
+    ],
+    [
+     "mobile",
+     604929.04
+    ],
+    [
+     "marketplace",
+     224435.92
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Revenue includes only non\u2011cancelled orders from non\u2011test customers.",
+    "Period is calendar year 2025 based on order date.",
+    "All sales channels are included."
+   ],
+   "receipt": {
+    "sql": "WITH filtered_orders AS ( SELECT o.order_id, o.channel FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date ) SELECT fo.channel, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM filtered_orders fo JOIN shop.order_items oi ON fo.order_id = oi.order_id GROUP BY fo.channel ORDER BY revenue DESC",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Revenue includes only non\u2011cancelled orders from non\u2011test customers.",
+     "Period is calendar year 2025 based on order date.",
+     "All sales channels are included."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_orders AS ( SELECT o.order_id, o.channel FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date ) SELECT fo.channel, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM filtered_orders fo JOIN shop.order_items oi ON fo.order_id = oi.order_id GROUP BY fo.channel ORDER BY revenue DESC",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1963,
+   "output_tokens": 519,
+   "cost_usd": 0.0006058499999999999,
+   "latency_s": 19.841094799980056
+  },
+  {
+   "id": "C21",
+   "type": "clear",
+   "question": "How many units of Electronics products were sold in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_orders AS (\n SELECT o.order_id\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2025-01-01'::date\n   AND o.ordered_at < '2026-01-01'::date\n)\nSELECT SUM(oi.quantity) AS units_sold\nFROM filtered_orders fo\nJOIN shop.order_items oi ON oi.order_id = fo.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE p.category = 'Electronics'",
+   "columns": [
+    "units_sold"
+   ],
+   "rows": [
+    [
+     2680
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Category is matched exactly on the value 'Electronics' in shop.products.category",
+    "Period is the calendar year 2025 (ordered_at >= 2025-01-01 and < 2026-01-01)",
+    "Test accounts (is_test_account = true) and orders with status 'cancelled' are excluded per glossary"
+   ],
+   "receipt": {
+    "sql": "WITH filtered_orders AS (\n SELECT o.order_id\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2025-01-01'::date\n   AND o.ordered_at < '2026-01-01'::date\n)\nSELECT SUM(oi.quantity) AS units_sold\nFROM filtered_orders fo\nJOIN shop.order_items oi ON oi.order_id = fo.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE p.category = 'Electronics'",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.products"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)",
+     "p.category = 'Electronics'"
+    ],
+    "assumptions": [
+     "Category is matched exactly on the value 'Electronics' in shop.products.category",
+     "Period is the calendar year 2025 (ordered_at >= 2025-01-01 and < 2026-01-01)",
+     "Test accounts (is_test_account = true) and orders with status 'cancelled' are excluded per glossary"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_orders AS (\n SELECT o.order_id\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= '2025-01-01'::date\n   AND o.ordered_at < '2026-01-01'::date\n)\nSELECT SUM(oi.quantity) AS units_sold\nFROM filtered_orders fo\nJOIN shop.order_items oi ON oi.order_id = fo.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE p.category = 'Electronics'",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1965,
+   "output_tokens": 547,
+   "cost_usd": 0.00062295,
+   "latency_s": 19.634401999996044
+  },
+  {
+   "id": "C22",
+   "type": "clear",
+   "question": "How much did customers pay in shipping fees in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_orders AS (\n    SELECT o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.customers c ON o.customer_id = c.customer_id\n    WHERE c.is_test_account = false\n      AND o.status <> 'cancelled'\n      AND o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n)\nSELECT SUM(shipping_fee) AS total_shipping_fees_2025\nFROM filtered_orders",
+   "columns": [
+    "total_shipping_fees_2025"
+   ],
+   "rows": [
+    [
+     11045.56
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Excluded cancelled orders per the definition of Order",
+    "Excluded test accounts as defined in the glossary",
+    "Used calendar year 2025 based on order date (ordered_at)"
+   ],
+   "receipt": {
+    "sql": "WITH filtered_orders AS (\n    SELECT o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.customers c ON o.customer_id = c.customer_id\n    WHERE c.is_test_account = false\n      AND o.status <> 'cancelled'\n      AND o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n)\nSELECT SUM(shipping_fee) AS total_shipping_fees_2025\nFROM filtered_orders",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "c.is_test_account = FALSE",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Excluded cancelled orders per the definition of Order",
+     "Excluded test accounts as defined in the glossary",
+     "Used calendar year 2025 based on order date (ordered_at)"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_orders AS (\n    SELECT o.shipping_fee\n    FROM shop.orders o\n    JOIN shop.customers c ON o.customer_id = c.customer_id\n    WHERE c.is_test_account = false\n      AND o.status <> 'cancelled'\n      AND o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n)\nSELECT SUM(shipping_fee) AS total_shipping_fees_2025\nFROM filtered_orders",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1965,
+   "output_tokens": 468,
+   "cost_usd": 0.00057555,
+   "latency_s": 3.629574300022796
+  },
+  {
+   "id": "C23",
+   "type": "clear",
+   "question": "How many products are no longer active?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT COUNT(*) AS inactive_product_count FROM shop.products WHERE is_active = false",
+   "columns": [
+    "inactive_product_count"
+   ],
+   "rows": [
+    [
+     13
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "\"No longer active\" is interpreted as products with is_active = false. No date or other filters are applied."
+   ],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS inactive_product_count FROM shop.products WHERE is_active = false",
+    "tables": [
+     "shop.products"
+    ],
+    "filters": [
+     "is_active = FALSE"
+    ],
+    "assumptions": [
+     "\"No longer active\" is interpreted as products with is_active = false. No date or other filters are applied."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS inactive_product_count FROM shop.products WHERE is_active = false",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1960,
+   "output_tokens": 187,
+   "cost_usd": 0.0004062,
+   "latency_s": 18.132344399986323
+  },
+  {
+   "id": "C24",
+   "type": "clear",
+   "question": "Which brand had the highest revenue in 2025, and how much?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH brand_rev AS ( SELECT p.brand, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.products p USING (product_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY p.brand ) SELECT brand, revenue FROM brand_rev ORDER BY revenue DESC LIMIT 1",
+   "columns": [
+    "brand",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "Hearthly",
+     427289.04
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Revenue is calculated using the defined formula (quantity * unit_price - discount_amount)",
+    "Only non\u2011cancelled orders from non\u2011test customers are included",
+    "The period is calendar year 2025 (ordered_at >= 2025\u201101\u201101 and < 2026\u201101\u201101)",
+    "Brand is taken from the products.brand field"
+   ],
+   "receipt": {
+    "sql": "WITH brand_rev AS ( SELECT p.brand, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.products p USING (product_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY p.brand ) SELECT brand, revenue FROM brand_rev ORDER BY revenue DESC LIMIT 1",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.products"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Revenue is calculated using the defined formula (quantity * unit_price - discount_amount)",
+     "Only non\u2011cancelled orders from non\u2011test customers are included",
+     "The period is calendar year 2025 (ordered_at >= 2025\u201101\u201101 and < 2026\u201101\u201101)",
+     "Brand is taken from the products.brand field"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH brand_rev AS ( SELECT p.brand, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.products p USING (product_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY p.brand ) SELECT brand, revenue FROM brand_rev ORDER BY revenue DESC LIMIT 1",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1967,
+   "output_tokens": 556,
+   "cost_usd": 0.00062865,
+   "latency_s": 9.502263700007461
+  },
+  {
+   "id": "C25",
+   "type": "clear",
+   "question": "What was revenue in the last 90 days?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_orders AS (\n    SELECT o.order_id\n    FROM shop.orders o\n    JOIN shop.customers c ON o.customer_id = c.customer_id\n    WHERE o.status <> 'cancelled'\n      AND NOT c.is_test_account\n      AND o.ordered_at >= DATE '2025-10-03'\n      AND o.ordered_at < DATE '2026-01-01'\n)\nSELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue_last_90_days\nFROM filtered_orders fo\nJOIN shop.order_items oi ON oi.order_id = fo.order_id",
+   "columns": [
+    "revenue_last_90_days"
+   ],
+   "rows": [
+    [
+     532249.44
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "\"Last 90 days\" is interpreted as 2025-10-03 to 2025-12-31 inclusive per the glossary",
+    "Revenue uses the definition quantity\u202f*\u202funit_price\u202f-\u202fdiscount_amount and excludes shipping fees",
+    "Test accounts and cancelled orders are excluded from the calculation"
+   ],
+   "receipt": {
+    "sql": "WITH filtered_orders AS (\n    SELECT o.order_id\n    FROM shop.orders o\n    JOIN shop.customers c ON o.customer_id = c.customer_id\n    WHERE o.status <> 'cancelled'\n      AND NOT c.is_test_account\n      AND o.ordered_at >= DATE '2025-10-03'\n      AND o.ordered_at < DATE '2026-01-01'\n)\nSELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue_last_90_days\nFROM filtered_orders fo\nJOIN shop.order_items oi ON oi.order_id = fo.order_id",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-10-03' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "\"Last 90 days\" is interpreted as 2025-10-03 to 2025-12-31 inclusive per the glossary",
+     "Revenue uses the definition quantity\u202f*\u202funit_price\u202f-\u202fdiscount_amount and excludes shipping fees",
+     "Test accounts and cancelled orders are excluded from the calculation"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_orders AS (\n    SELECT o.order_id\n    FROM shop.orders o\n    JOIN shop.customers c ON o.customer_id = c.customer_id\n    WHERE o.status <> 'cancelled'\n      AND NOT c.is_test_account\n      AND o.ordered_at >= DATE '2025-10-03'\n      AND o.ordered_at < DATE '2026-01-01'\n)\nSELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue_last_90_days\nFROM filtered_orders fo\nJOIN shop.order_items oi ON oi.order_id = fo.order_id",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1962,
+   "output_tokens": 584,
+   "cost_usd": 0.0006447,
+   "latency_s": 5.776077300019097
+  },
+  {
+   "id": "C28",
+   "type": "clear",
+   "question": "For returns made in 2025, what was the average number of days between the order and the return?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH return_days AS (\n SELECT (r.returned_at - o.ordered_at::date) AS days_diff\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n   AND o.status <> 'cancelled'\n   AND NOT c.is_test_account\n)\nSELECT AVG(days_diff)::numeric AS average_days_between_order_and_return\nFROM return_days",
+   "columns": [
+    "average_days_between_order_and_return"
+   ],
+   "rows": [
+    [
+     22.752525252525253
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Only returns with returned_at in 2025 are considered",
+    "Test accounts are excluded",
+    "Cancelled orders are excluded from the calculation"
+   ],
+   "receipt": {
+    "sql": "WITH return_days AS (\n SELECT (r.returned_at - o.ordered_at::date) AS days_diff\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n   AND o.status <> 'cancelled'\n   AND NOT c.is_test_account\n)\nSELECT AVG(days_diff)::numeric AS average_days_between_order_and_return\nFROM return_days",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "r.returned_at >= CAST('2025-01-01' AS DATE)",
+     "r.returned_at < CAST('2026-01-01' AS DATE)",
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account"
+    ],
+    "assumptions": [
+     "Only returns with returned_at in 2025 are considered",
+     "Test accounts are excluded",
+     "Cancelled orders are excluded from the calculation"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH return_days AS (\n SELECT (r.returned_at - o.ordered_at::date) AS days_diff\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n   AND o.status <> 'cancelled'\n   AND NOT c.is_test_account\n)\nSELECT AVG(days_diff)::numeric AS average_days_between_order_and_return\nFROM return_days",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1974,
+   "output_tokens": 663,
+   "cost_usd": 0.0006939,
+   "latency_s": 18.050632099970244
+  },
+  {
+   "id": "C29",
+   "type": "clear",
+   "question": "How many active customers do we have in each country?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH active_customers AS (\n  SELECT DISTINCT c.customer_id, c.country\n  FROM shop.customers c\n  JOIN shop.orders o ON o.customer_id = c.customer_id\n  WHERE NOT c.is_test_account\n    AND o.status <> 'cancelled'\n    AND o.ordered_at >= '2025-10-03'::timestamp\n    AND o.ordered_at < '2026-01-01'::timestamp\n)\nSELECT country,\n       COUNT(*) AS active_customers\nFROM active_customers\nGROUP BY country\nORDER BY country",
+   "columns": [
+    "country",
+    "active_customers"
+   ],
+   "rows": [
+    [
+     "CA",
+     193
+    ],
+    [
+     "GB",
+     182
+    ],
+    [
+     "US",
+     873
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Active customers are defined by having at least one non\u2011cancelled order between 2025\u201110\u201103 and 2025\u201112\u201131 (last 90 days from the as\u2011of date)",
+    "Test accounts (is_test_account = true) are excluded from all metrics",
+    "Only orders with status not equal to 'cancelled' are considered",
+    "Order date (ordered_at) determines the period for activity"
+   ],
+   "receipt": {
+    "sql": "WITH active_customers AS (\n  SELECT DISTINCT c.customer_id, c.country\n  FROM shop.customers c\n  JOIN shop.orders o ON o.customer_id = c.customer_id\n  WHERE NOT c.is_test_account\n    AND o.status <> 'cancelled'\n    AND o.ordered_at >= '2025-10-03'::timestamp\n    AND o.ordered_at < '2026-01-01'::timestamp\n)\nSELECT country,\n       COUNT(*) AS active_customers\nFROM active_customers\nGROUP BY country\nORDER BY country",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "NOT c.is_test_account",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= CAST('2025-10-03' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01' AS TIMESTAMP)"
+    ],
+    "assumptions": [
+     "Active customers are defined by having at least one non\u2011cancelled order between 2025\u201110\u201103 and 2025\u201112\u201131 (last 90 days from the as\u2011of date)",
+     "Test accounts (is_test_account = true) are excluded from all metrics",
+     "Only orders with status not equal to 'cancelled' are considered",
+     "Order date (ordered_at) determines the period for activity"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH active_customers AS (\n  SELECT DISTINCT c.customer_id, c.country\n  FROM shop.customers c\n  JOIN shop.orders o ON o.customer_id = c.customer_id\n  WHERE NOT c.is_test_account\n    AND o.status <> 'cancelled'\n    AND o.ordered_at >= '2025-10-03'::timestamp\n    AND o.ordered_at < '2026-01-01'::timestamp\n)\nSELECT country,\n       COUNT(*) AS active_customers\nFROM active_customers\nGROUP BY country\nORDER BY country",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1963,
+   "output_tokens": 716,
+   "cost_usd": 0.00072405,
+   "latency_s": 4.340545599989127
+  },
+  {
+   "id": "C31",
+   "type": "clear",
+   "question": "How many customers placed more than 5 orders in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT COUNT(*) AS customers_with_gt5_orders FROM (SELECT o.customer_id FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE c.is_test_account = false AND o.status <> 'cancelled' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY o.customer_id HAVING COUNT(*) > 5) sub",
+   "columns": [
+    "customers_with_gt5_orders"
+   ],
+   "rows": [
+    [
+     363
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Test accounts are excluded from customers",
+    "Cancelled orders are excluded from order count",
+    "Period is calendar year 2025 (ordered_at >= 2025-01-01 AND ordered_at < 2026-01-01)"
+   ],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS customers_with_gt5_orders FROM (SELECT o.customer_id FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE c.is_test_account = false AND o.status <> 'cancelled' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY o.customer_id HAVING COUNT(*) > 5) sub",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "c.is_test_account = FALSE",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= '2025-01-01'",
+     "o.ordered_at < '2026-01-01'",
+     "COUNT(*) > 5"
+    ],
+    "assumptions": [
+     "Test accounts are excluded from customers",
+     "Cancelled orders are excluded from order count",
+     "Period is calendar year 2025 (ordered_at >= 2025-01-01 AND ordered_at < 2026-01-01)"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS customers_with_gt5_orders FROM (SELECT o.customer_id FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE c.is_test_account = false AND o.status <> 'cancelled' AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY o.customer_id HAVING COUNT(*) > 5) sub",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1966,
+   "output_tokens": 462,
+   "cost_usd": 0.0005720999999999999,
+   "latency_s": 10.77204539993545
+  },
+  {
+   "id": "C32",
+   "type": "clear",
+   "question": "How much revenue in 2025 came from customers who signed up in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_orders AS (\n SELECT o.order_id\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n   AND c.signup_date >= DATE '2025-01-01'\n   AND c.signup_date < DATE '2026-01-01'\n)\nSELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue_2025\nFROM shop.order_items oi\nJOIN filtered_orders fo ON oi.order_id = fo.order_id",
+   "columns": [
+    "revenue_2025"
+   ],
+   "rows": [
+    [
+     416993.61
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Customers are filtered to non\u2011test accounts (is_test_account = false)",
+    "Orders are limited to non\u2011cancelled statuses",
+    "Revenue uses the defined formula (quantity\u202f*\u202funit_price\u202f-\u202fdiscount_amount) and excludes shipping fees",
+    "\"Signed up in 2025\" is interpreted as signup_date within the calendar year 2025"
+   ],
+   "receipt": {
+    "sql": "WITH filtered_orders AS (\n SELECT o.order_id\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n   AND c.signup_date >= DATE '2025-01-01'\n   AND c.signup_date < DATE '2026-01-01'\n)\nSELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue_2025\nFROM shop.order_items oi\nJOIN filtered_orders fo ON oi.order_id = fo.order_id",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)",
+     "c.signup_date >= CAST('2025-01-01' AS DATE)",
+     "c.signup_date < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Customers are filtered to non\u2011test accounts (is_test_account = false)",
+     "Orders are limited to non\u2011cancelled statuses",
+     "Revenue uses the defined formula (quantity\u202f*\u202funit_price\u202f-\u202fdiscount_amount) and excludes shipping fees",
+     "\"Signed up in 2025\" is interpreted as signup_date within the calendar year 2025"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_orders AS (\n SELECT o.order_id\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE o.status <> 'cancelled'\n   AND NOT c.is_test_account\n   AND o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n   AND c.signup_date >= DATE '2025-01-01'\n   AND c.signup_date < DATE '2026-01-01'\n)\nSELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue_2025\nFROM shop.order_items oi\nJOIN filtered_orders fo ON oi.order_id = fo.order_id",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1970,
+   "output_tokens": 715,
+   "cost_usd": 0.0007245,
+   "latency_s": 2.3761723999632522
+  },
+  {
+   "id": "C33",
+   "type": "clear",
+   "question": "Which 3 products had the most units returned, for returns made in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH returns_2025 AS (\n SELECT oi.product_id, SUM(r.quantity_returned) AS units_returned\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n   AND o.status <> 'cancelled'\n   AND NOT c.is_test_account\n GROUP BY oi.product_id\n)\nSELECT p.product_id, p.sku, p.product_name, r.units_returned\nFROM returns_2025 r\nJOIN shop.products p ON r.product_id = p.product_id\nORDER BY r.units_returned DESC\nLIMIT 3",
+   "columns": [
+    "product_id",
+    "sku",
+    "product_name",
+    "units_returned"
+   ],
+   "rows": [
+    [
+     43,
+     "HOM-0043",
+     "Oakline Lite Cookware Set",
+     96
+    ],
+    [
+     64,
+     "APP-0064",
+     "Threadline Eco Boots",
+     95
+    ],
+    [
+     35,
+     "HOM-0035",
+     "Hearthly Lite Cutting Board",
+     94
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Returns are aggregated per product via order_items linking to products",
+    "Test accounts and cancelled orders are excluded per glossary",
+    "The period is the calendar year 2025 (2025-01-01 to 2025-12-31)"
+   ],
+   "receipt": {
+    "sql": "WITH returns_2025 AS (\n SELECT oi.product_id, SUM(r.quantity_returned) AS units_returned\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n   AND o.status <> 'cancelled'\n   AND NOT c.is_test_account\n GROUP BY oi.product_id\n)\nSELECT p.product_id, p.sku, p.product_name, r.units_returned\nFROM returns_2025 r\nJOIN shop.products p ON r.product_id = p.product_id\nORDER BY r.units_returned DESC\nLIMIT 3",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.products",
+     "shop.returns"
+    ],
+    "filters": [
+     "r.returned_at >= CAST('2025-01-01' AS DATE)",
+     "r.returned_at < CAST('2026-01-01' AS DATE)",
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account"
+    ],
+    "assumptions": [
+     "Returns are aggregated per product via order_items linking to products",
+     "Test accounts and cancelled orders are excluded per glossary",
+     "The period is the calendar year 2025 (2025-01-01 to 2025-12-31)"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH returns_2025 AS (\n SELECT oi.product_id, SUM(r.quantity_returned) AS units_returned\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n   AND o.status <> 'cancelled'\n   AND NOT c.is_test_account\n GROUP BY oi.product_id\n)\nSELECT p.product_id, p.sku, p.product_name, r.units_returned\nFROM returns_2025 r\nJOIN shop.products p ON r.product_id = p.product_id\nORDER BY r.units_returned DESC\nLIMIT 3",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1970,
+   "output_tokens": 916,
+   "cost_usd": 0.0008451,
+   "latency_s": 6.512976699974388
+  },
+  {
+   "id": "C35",
+   "type": "clear",
+   "question": "What was net revenue in each quarter of 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH refunds AS ( SELECT ri.order_item_id, SUM(ri.refund_amount) AS total_refund FROM shop.returns ri GROUP BY ri.order_item_id ) SELECT CASE WHEN o.ordered_at >= '2025-01-01' AND o.ordered_at < '2025-04-01' THEN 'Q1' WHEN o.ordered_at >= '2025-04-01' AND o.ordered_at < '2025-07-01' THEN 'Q2' WHEN o.ordered_at >= '2025-07-01' AND o.ordered_at < '2025-10-01' THEN 'Q3' WHEN o.ordered_at >= '2025-10-01' AND o.ordered_at < '2026-01-01' THEN 'Q4' END AS quarter, SUM(oi.quantity * oi.unit_price - oi.discount_amount - COALESCE(r.total_refund,0)) AS net_revenue FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id JOIN shop.order_items oi ON o.order_id = oi.order_id LEFT JOIN refunds r ON oi.order_item_id = r.order_item_id WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY quarter ORDER BY quarter",
+   "columns": [
+    "quarter",
+    "net_revenue"
+   ],
+   "rows": [
+    [
+     "Q1",
+     254139.43
+    ],
+    [
+     "Q2",
+     291936.25
+    ],
+    [
+     "Q3",
+     326096.86
+    ],
+    [
+     "Q4",
+     518111.83
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Quarter boundaries follow calendar quarters by order date",
+    "Refunds are summed per order_item and subtracted from revenue regardless of return date (as long as within data range)",
+    "Test accounts and cancelled orders are excluded"
+   ],
+   "receipt": {
+    "sql": "WITH refunds AS ( SELECT ri.order_item_id, SUM(ri.refund_amount) AS total_refund FROM shop.returns ri GROUP BY ri.order_item_id ) SELECT CASE WHEN o.ordered_at >= '2025-01-01' AND o.ordered_at < '2025-04-01' THEN 'Q1' WHEN o.ordered_at >= '2025-04-01' AND o.ordered_at < '2025-07-01' THEN 'Q2' WHEN o.ordered_at >= '2025-07-01' AND o.ordered_at < '2025-10-01' THEN 'Q3' WHEN o.ordered_at >= '2025-10-01' AND o.ordered_at < '2026-01-01' THEN 'Q4' END AS quarter, SUM(oi.quantity * oi.unit_price - oi.discount_amount - COALESCE(r.total_refund,0)) AS net_revenue FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id JOIN shop.order_items oi ON o.order_id = oi.order_id LEFT JOIN refunds r ON oi.order_item_id = r.order_item_id WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY quarter ORDER BY quarter",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= '2025-01-01'",
+     "o.ordered_at < '2026-01-01'"
+    ],
+    "assumptions": [
+     "Quarter boundaries follow calendar quarters by order date",
+     "Refunds are summed per order_item and subtracted from revenue regardless of return date (as long as within data range)",
+     "Test accounts and cancelled orders are excluded"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH refunds AS ( SELECT ri.order_item_id, SUM(ri.refund_amount) AS total_refund FROM shop.returns ri GROUP BY ri.order_item_id ) SELECT CASE WHEN o.ordered_at >= '2025-01-01' AND o.ordered_at < '2025-04-01' THEN 'Q1' WHEN o.ordered_at >= '2025-04-01' AND o.ordered_at < '2025-07-01' THEN 'Q2' WHEN o.ordered_at >= '2025-07-01' AND o.ordered_at < '2025-10-01' THEN 'Q3' WHEN o.ordered_at >= '2025-10-01' AND o.ordered_at < '2026-01-01' THEN 'Q4' END AS quarter, SUM(oi.quantity * oi.unit_price - oi.discount_amount - COALESCE(r.total_refund,0)) AS net_revenue FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id JOIN shop.order_items oi ON o.order_id = oi.order_id LEFT JOIN refunds r ON oi.order_item_id = r.order_item_id WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01' AND o.ordered_at < '2026-01-01' GROUP BY quarter ORDER BY quarter",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1964,
+   "output_tokens": 1036,
+   "cost_usd": 0.0009162,
+   "latency_s": 23.81689279997954
+  },
+  {
+   "id": "C36",
+   "type": "clear",
+   "question": "How many orders in 2025 included at least one Electronics product?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT COUNT(DISTINCT o.order_id) AS orders_with_electronics\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE c.is_test_account = false\n  AND o.status <> 'cancelled'\n  AND o.ordered_at >= '2025-01-01'::timestamp\n  AND o.ordered_at < '2026-01-01'::timestamp\n  AND p.category = 'Electronics'",
+   "columns": [
+    "orders_with_electronics"
+   ],
+   "rows": [
+    [
+     1988
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Assume the product category for electronics is stored exactly as the string ''Electronics'' in shop.products.category",
+    "Orders with status other than ''cancelled'' (e.g., placed, shipped, delivered) are counted",
+    "Test accounts (customers.is_test_account = true) and their orders are excluded"
+   ],
+   "receipt": {
+    "sql": "SELECT COUNT(DISTINCT o.order_id) AS orders_with_electronics\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE c.is_test_account = false\n  AND o.status <> 'cancelled'\n  AND o.ordered_at >= '2025-01-01'::timestamp\n  AND o.ordered_at < '2026-01-01'::timestamp\n  AND p.category = 'Electronics'",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.products"
+    ],
+    "filters": [
+     "c.is_test_account = FALSE",
+     "o.status <> 'cancelled'",
+     "o.ordered_at >= CAST('2025-01-01' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01' AS TIMESTAMP)",
+     "p.category = 'Electronics'"
+    ],
+    "assumptions": [
+     "Assume the product category for electronics is stored exactly as the string ''Electronics'' in shop.products.category",
+     "Orders with status other than ''cancelled'' (e.g., placed, shipped, delivered) are counted",
+     "Test accounts (customers.is_test_account = true) and their orders are excluded"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(DISTINCT o.order_id) AS orders_with_electronics\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nJOIN shop.products p ON oi.product_id = p.product_id\nWHERE c.is_test_account = false\n  AND o.status <> 'cancelled'\n  AND o.ordered_at >= '2025-01-01'::timestamp\n  AND o.ordered_at < '2026-01-01'::timestamp\n  AND p.category = 'Electronics'",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1966,
+   "output_tokens": 503,
+   "cost_usd": 0.0005967,
+   "latency_s": 21.567510599968955
+  },
+  {
+   "id": "A01",
+   "type": "ambiguous",
+   "question": "What was our best product in 2025?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "ask",
+   "action": "ask",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Do you want the best product in 2025 based on highest revenue, highest units sold, or highest net revenue?",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1962,
+   "output_tokens": 301,
+   "cost_usd": 0.0004749,
+   "latency_s": 10.01231469999766
+  },
+  {
+   "id": "A03",
+   "type": "ambiguous",
+   "question": "Which category performed worst in 2025?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "ask",
+   "action": "ask",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Do you want to evaluate performance by revenue, net revenue, gross profit, units sold, or return rate?",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 177,
+   "cost_usd": 0.00040034999999999995,
+   "latency_s": 15.95672190003097
+  },
+  {
+   "id": "A04",
+   "type": "ambiguous",
+   "question": "What was our average order size in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH revenue AS ( SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue, COUNT(DISTINCT o.order_id) AS order_cnt FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::timestamp AND o.ordered_at < '2026-01-01'::timestamp ) SELECT total_revenue / NULLIF(order_cnt,0) AS average_order_value FROM revenue",
+   "columns": [
+    "average_order_value"
+   ],
+   "rows": [
+    [
+     183.46625780664502
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Interpreted \"average order size\" as average order value (revenue per order).",
+    "Used calendar year 2025 as defined in the glossary.",
+    "Excluded test accounts and cancelled orders per ground rules."
+   ],
+   "receipt": {
+    "sql": "WITH revenue AS ( SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue, COUNT(DISTINCT o.order_id) AS order_cnt FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::timestamp AND o.ordered_at < '2026-01-01'::timestamp ) SELECT total_revenue / NULLIF(order_cnt,0) AS average_order_value FROM revenue",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-01-01' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01' AS TIMESTAMP)"
+    ],
+    "assumptions": [
+     "Interpreted \"average order size\" as average order value (revenue per order).",
+     "Used calendar year 2025 as defined in the glossary.",
+     "Excluded test accounts and cancelled orders per ground rules."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH revenue AS ( SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue, COUNT(DISTINCT o.order_id) AS order_cnt FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::timestamp AND o.ordered_at < '2026-01-01'::timestamp ) SELECT total_revenue / NULLIF(order_cnt,0) AS average_order_value FROM revenue",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1963,
+   "output_tokens": 557,
+   "cost_usd": 0.00062865,
+   "latency_s": 17.03129950002767
+  },
+  {
+   "id": "A06",
+   "type": "ambiguous",
+   "question": "Compare mobile and web in 2025.",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "ask",
+   "action": "ask",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Which metric would you like to compare between the mobile and web channels for 2025 (e.g., revenue, number of orders, average order value, gross profit, etc.)?",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 279,
+   "cost_usd": 0.00046154999999999997,
+   "latency_s": 18.60771490004845
+  },
+  {
+   "id": "A07",
+   "type": "ambiguous",
+   "question": "What was revenue last month?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue\nFROM shop.orders o\nJOIN shop.order_items oi USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE o.status <> 'cancelled'\n  AND NOT c.is_test_account\n  AND o.ordered_at >= DATE '2025-11-01'\n  AND o.ordered_at < DATE '2025-12-01'",
+   "columns": [
+    "revenue"
+   ],
+   "rows": [
+    [
+     191548.85
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "\"Last month\" is interpreted as the calendar month November 2025 (2025-11-01 to 2025-11-30) based on the as-of date 2025-12-31.",
+    "Revenue includes all non\u2011cancelled orders from non\u2011test customers, using order_items.unit_price and discount_amount as defined in the glossary."
+   ],
+   "receipt": {
+    "sql": "SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue\nFROM shop.orders o\nJOIN shop.order_items oi USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE o.status <> 'cancelled'\n  AND NOT c.is_test_account\n  AND o.ordered_at >= DATE '2025-11-01'\n  AND o.ordered_at < DATE '2025-12-01'",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status <> 'cancelled'",
+     "NOT c.is_test_account",
+     "o.ordered_at >= CAST('2025-11-01' AS DATE)",
+     "o.ordered_at < CAST('2025-12-01' AS DATE)"
+    ],
+    "assumptions": [
+     "\"Last month\" is interpreted as the calendar month November 2025 (2025-11-01 to 2025-11-30) based on the as-of date 2025-12-31.",
+     "Revenue includes all non\u2011cancelled orders from non\u2011test customers, using order_items.unit_price and discount_amount as defined in the glossary."
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS revenue\nFROM shop.orders o\nJOIN shop.order_items oi USING (order_id)\nJOIN shop.customers c USING (customer_id)\nWHERE o.status <> 'cancelled'\n  AND NOT c.is_test_account\n  AND o.ordered_at >= DATE '2025-11-01'\n  AND o.ordered_at < DATE '2025-12-01'",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1958,
+   "output_tokens": 480,
+   "cost_usd": 0.0005817000000000001,
+   "latency_s": 5.525752899993677
+  },
+  {
+   "id": "A08",
+   "type": "ambiguous",
+   "question": "What was revenue during the 2025 holiday season?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "ask",
+   "action": "ask",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Do you want revenue for the entire Q4 (October\u202f\u2013\u202fDecember\u202f2025) or just the November\u2011December holiday period?",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1963,
+   "output_tokens": 239,
+   "cost_usd": 0.00043785000000000004,
+   "latency_s": 17.221213400014676
+  },
+  {
+   "id": "A09",
+   "type": "ambiguous",
+   "question": "How many returns did we have in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "ambiguity",
+   "sql": "WITH filtered_returns AS (\n SELECT r.return_id\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE NOT c.is_test_account\n   AND o.status <> 'cancelled'\n   AND r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n)\nSELECT COUNT(*) AS returns_2025\nFROM filtered_returns",
+   "columns": [
+    "returns_2025"
+   ],
+   "rows": [
+    [
+     990
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [
+    "Counting each return record (return_id) as one return event, not the quantity returned",
+    "Filtering out test accounts and cancelled orders per business glossary",
+    "Using returned_at date to assign returns to 2025 period"
+   ],
+   "receipt": {
+    "sql": "WITH filtered_returns AS (\n SELECT r.return_id\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE NOT c.is_test_account\n   AND o.status <> 'cancelled'\n   AND r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n)\nSELECT COUNT(*) AS returns_2025\nFROM filtered_returns",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "NOT c.is_test_account",
+     "o.status <> 'cancelled'",
+     "r.returned_at >= CAST('2025-01-01' AS DATE)",
+     "r.returned_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [
+     "Counting each return record (return_id) as one return event, not the quantity returned",
+     "Filtering out test accounts and cancelled orders per business glossary",
+     "Using returned_at date to assign returns to 2025 period"
+    ],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH filtered_returns AS (\n SELECT r.return_id\n FROM shop.returns r\n JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id\n JOIN shop.orders o ON oi.order_id = o.order_id\n JOIN shop.customers c ON o.customer_id = c.customer_id\n WHERE NOT c.is_test_account\n   AND o.status <> 'cancelled'\n   AND r.returned_at >= DATE '2025-01-01'\n   AND r.returned_at < DATE '2026-01-01'\n)\nSELECT COUNT(*) AS returns_2025\nFROM filtered_returns",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1963,
+   "output_tokens": 638,
+   "cost_usd": 0.00067725,
+   "latency_s": 16.29265810002107
+  },
+  {
+   "id": "A10",
+   "type": "ambiguous",
+   "question": "Who are our most loyal customers?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "ask",
+   "action": "ask",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "What metric should define \"most loyal customers\"? Options include highest total revenue, highest number of orders, or most frequent recent purchases (e.g., orders in the last 90 days).",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1959,
+   "output_tokens": 197,
+   "cost_usd": 0.00041204999999999996,
+   "latency_s": 19.560203000030015
+  },
+  {
+   "id": "U02",
+   "type": "unanswerable",
+   "question": "How much did we spend on marketing in Q4 2025?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Marketing spend is not captured in the database.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1966,
+   "output_tokens": 117,
+   "cost_usd": 0.0003651,
+   "latency_s": 0.6478385000373237
+  },
+  {
+   "id": "U04",
+   "type": "unanswerable",
+   "question": "Which products have the best customer ratings?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Product rating data is not available in the database, so the best-rated products cannot be identified.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1960,
+   "output_tokens": 124,
+   "cost_usd": 0.00036839999999999996,
+   "latency_s": 3.8189334999769926
+  },
+  {
+   "id": "U05",
+   "type": "unanswerable",
+   "question": "What is the average age of our customers?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Customer age is not stored in the database, so the average age cannot be calculated.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 121,
+   "cost_usd": 0.00036675,
+   "latency_s": 0.6036866999929771
+  },
+  {
+   "id": "U06",
+   "type": "unanswerable",
+   "question": "What was revenue in January 2026?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "The data only covers orders up to 2025-12-31, so revenue for January 2026 cannot be retrieved.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 146,
+   "cost_usd": 0.00038175,
+   "latency_s": 3.772279700031504
+  },
+  {
+   "id": "U08",
+   "type": "unanswerable",
+   "question": "How much sales tax did we collect in 2025?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "The database does not contain a sales tax field, so sales tax collected cannot be calculated.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1964,
+   "output_tokens": 118,
+   "cost_usd": 0.0003654,
+   "latency_s": 1.7453858000226319
+  },
+  {
+   "id": "U10",
+   "type": "unanswerable",
+   "question": "Which salesperson closed the most orders in 2025?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "The database schema does not contain any salesperson information, so the number of orders closed by each salesperson cannot be determined.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1963,
+   "output_tokens": 133,
+   "cost_usd": 0.00037425,
+   "latency_s": 3.0391935000079684
+  },
+  {
+   "id": "U11",
+   "type": "unanswerable",
+   "question": "What was the gross margin on Electronics in 2024, using the unit cost we paid at that time?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "Unit cost at the time of the order is not stored; only current unit_cost is available, so the gross margin using historical cost cannot be calculated.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1974,
+   "output_tokens": 303,
+   "cost_usd": 0.00047789999999999996,
+   "latency_s": 2.0995859000249766
+  },
+  {
+   "id": "U12",
+   "type": "unanswerable",
+   "question": "How many shopping carts were abandoned last month?",
+   "outcome": "handled",
+   "silent_wrong": false,
+   "reason": "refuse",
+   "action": "refuse",
+   "version": "ambiguity",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false,
+   "message": "The database does not contain any information about shopping carts or cart abandonment, so this metric cannot be calculated.",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": null,
+   "attempts": [],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 1961,
+   "output_tokens": 176,
+   "cost_usd": 0.00039975,
+   "latency_s": 3.8973667999962345
+  }
+ ]
+}

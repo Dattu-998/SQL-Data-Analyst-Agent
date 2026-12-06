@@ -8,11 +8,13 @@ and the "glossary" version of the agent receives this file. All tables are in sc
 | Term | Definition |
 |---|---|
 | **As-of date** | The dataset's "today" is **2025-12-31**. Relative periods ("last 30 days", "this year", "currently") are measured from it, never from `CURRENT_DATE`. |
+| **Data range** | Orders run from 2024-01-01 to 2025-12-31. Questions about other periods (before 2024, after the as-of date, forecasts) cannot be answered from this data. |
 | **Customer** | A row in `customers` with `is_test_account = false`. Test accounts, and everything they ordered or returned, are excluded from every metric. |
 | **Order** | A row in `orders` that is **not cancelled** and belongs to a customer (as defined above). Status `placed`, `shipped` and `delivered` all count. Cancelled orders are counted only when a question asks for cancelled orders, and test accounts are still excluded then. |
 | **Order date** | `orders.ordered_at`. Every order-based metric is assigned to a period by its order date. |
 | **Periods** | Calendar periods by order date. Year 2025 = `ordered_at >= '2025-01-01' AND ordered_at < '2026-01-01'`. Q4 = October to December. |
 | **Last N days** | The N days ending on and including the as-of date. Last 30 days = 2025-12-02 to 2025-12-31; last 90 days = 2025-10-03 to 2025-12-31. |
+| **Days between dates** | Whole calendar days: the later date minus the earlier date, with timestamps cast to dates first (`r.returned_at - o.ordered_at::date`). |
 | **Country** | `customers.country`, the customer's country (codes `US`, `CA`, `GB`). |
 
 ## Metrics
