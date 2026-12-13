@@ -32,8 +32,8 @@ services:
         value: openai/gpt-oss-120b
       - key: LLM_API_KEY
         sync: false
-      # The Vercel URL, e.g. https://sql-analyst-agent.vercel.app (comma-separate several).
+      # The Vercel URL (comma-separate several).
       - key: CORS_ORIGINS
-        value: https://sql-analyst-agent.vercel.app
+        value: https://sql-analyst-agent-wine.vercel.app
       - key: ASK_LIMIT_PER_HOUR
         value: "20"

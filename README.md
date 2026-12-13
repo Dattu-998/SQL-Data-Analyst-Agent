@@ -114,7 +114,8 @@ questions one question is 5 points; read the last two columns as equal.
 
 ## Live demo
 
-Web app on Vercel, API on Render, data in Supabase: see [docs/deploy.md](docs/deploy.md).
+**https://sql-analyst-agent-wine.vercel.app** (web app on Vercel, API on Render, data in Supabase;
+see [docs/deploy.md](docs/deploy.md)).
 The API sleeps after 15 minutes idle on the free plan, so the first question can take about a
 minute. Each address can ask 20 questions an hour.
 
