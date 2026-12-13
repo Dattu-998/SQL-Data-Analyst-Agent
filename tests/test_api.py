@@ -114,3 +114,18 @@ def test_web_app_is_served():
     page = c.get("/")
     assert page.status_code == 200 and "Ledgerline" in page.text
     assert c.get("/app.js").status_code == 200
+
+
+def test_rate_limiter_window():
+    from sqlagent.api import RateLimiter
+
+    rl = RateLimiter()
+    assert all(rl.allow("1.2.3.4", 3, now=t) for t in (0, 1, 2))
+    assert not rl.allow("1.2.3.4", 3, now=10)
+    assert rl.allow("5.6.7.8", 3, now=10)          # per address
+    assert rl.allow("1.2.3.4", 3, now=3601)        # the first hit has left the window
+
+
+def test_config_js_points_page_at_same_origin():
+    r = TestClient(app).get("/config.js")
+    assert r.status_code == 200 and 'window.API_BASE = ""' in r.text

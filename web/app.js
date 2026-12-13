@@ -68,8 +68,11 @@
   }
 
   // ---------- API ----------
+  // Empty when the API serves this page; on Vercel, config.js points at the hosted API.
+  const API = String(window.API_BASE || '').replace(/\/$/, '');
+  document.querySelectorAll('a[href="/docs"]').forEach((a) => { a.href = API + '/docs'; });
   async function api(path, body) {
-    const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const res = await fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
     if (!res.ok) {
       let detail = `${res.status} ${res.statusText}`;
       try { const j = await res.json(); detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch { /* not json */ }

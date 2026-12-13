@@ -119,7 +119,9 @@ Newest at the bottom. Each entry: what, why, date.
     and listed it as an assumption. The decision rules now name the general patterns (money vs
     units, records vs units, undefined calendar phrases) and add a test: if an assumption picks
     between readings that change the number, ask. Written as general rules, not per question.
-    Results before the change are kept in `results/before_fix/`.
+    Results before the change are kept in `results/before_fix/`. Rerun: ambiguity 7.5% → 5.0%
+    (A07 now asks), checks unchanged at 7.5%, clear accuracy and unnecessary asks unchanged.
+    Kept, then code and prompts frozen (tag `frozen-holdout`) to avoid fitting the dev set.
 33. **Web app** (`web/`, served by FastAPI): plain HTML/CSS/JS, no build step. Dark data-terminal
     style; the receipt is shown as a trust trace (decide, write SQL, safety check, run, checks).
     Product name "Ledgerline" is a placeholder.

@@ -1,0 +1,4859 @@
+{
+ "version": "baseline",
+ "split": "holdout",
+ "model": "openai/gpt-oss-120b",
+ "questions": 20,
+ "run_at": "2026-12-13T05:52:04+00:00",
+ "metrics": {
+  "questions": 20,
+  "clear": 12,
+  "ambiguous_or_unanswerable": 8,
+  "silent_wrong": 17,
+  "correct": 2,
+  "wrong": 10,
+  "unnecessary_ask": 0,
+  "handled": 0,
+  "guessed": 8,
+  "right_kind": 0,
+  "warned_answers": 1,
+  "retries": 0,
+  "check_rounds": 0,
+  "gave_up": 0,
+  "gave_up_clear": 0,
+  "avg_latency_s": 4.81,
+  "avg_input_tokens": 511,
+  "avg_output_tokens": 541,
+  "avg_llm_calls": 1.0,
+  "total_cost_usd": 0.008
+ },
+ "results": [
+  {
+   "id": "C01",
+   "type": "clear",
+   "question": "How many customers signed up in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT COUNT(*) AS customer_count FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01'",
+   "columns": [
+    "customer_count"
+   ],
+   "rows": [
+    [
+     810
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS customer_count FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01'",
+    "tables": [
+     "shop.customers"
+    ],
+    "filters": [
+     "signup_date >= CAST('2025-01-01' AS DATE)",
+     "signup_date < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS customer_count FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01'",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 510,
+   "output_tokens": 140,
+   "cost_usd": 0.0001605,
+   "latency_s": 5.564559099962935
+  },
+  {
+   "id": "C02",
+   "type": "clear",
+   "question": "How many orders were placed in the last 30 days?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'orders'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT COUNT(*) AS orders_last_30_days FROM shop.orders WHERE ordered_at >= (now() - interval '30 days')",
+   "columns": [
+    "orders_last_30_days"
+   ],
+   "rows": [
+    [
+     0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS orders_last_30_days FROM shop.orders WHERE ordered_at >= (now() - interval '30 days')",
+    "tables": [
+     "shop.orders"
+    ],
+    "filters": [
+     "ordered_at >= (CURRENT_TIMESTAMP - INTERVAL '30 DAYS')"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS orders_last_30_days FROM shop.orders WHERE ordered_at >= (now() - interval '30 days')",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 512,
+   "output_tokens": 190,
+   "cost_usd": 0.0001908,
+   "latency_s": 1.6419217002112418
+  },
+  {
+   "id": "C04",
+   "type": "clear",
+   "question": "Show revenue for each month of 2025.",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH item_rev AS (\n    SELECT oi.order_id,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS item_total\n    FROM shop.order_items oi\n    GROUP BY oi.order_id\n),\norder_rev AS (\n    SELECT o.order_id,\n           date_trunc('month', o.ordered_at)::date AS month,\n           i.item_total + o.shipping_fee AS gross\n    FROM shop.orders o\n    JOIN item_rev i ON i.order_id = o.order_id\n    WHERE o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n),\nrefunds AS (\n    SELECT oi.order_id,\n           SUM(r.refund_amount) AS refund_total\n    FROM shop.returns r\n    JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id\n    GROUP BY oi.order_id\n)\nSELECT o.month,\n       SUM(o.gross) - COALESCE(SUM(f.refund_total), 0) AS revenue\nFROM order_rev o\nLEFT JOIN refunds f ON f.order_id = o.order_id\nGROUP BY o.month\nORDER BY o.month",
+   "columns": [
+    "month",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "2025-01-01",
+     90147.42
+    ],
+    [
+     "2025-02-01",
+     86409.84
+    ],
+    [
+     "2025-03-01",
+     99300.92
+    ],
+    [
+     "2025-04-01",
+     89448.65
+    ],
+    [
+     "2025-05-01",
+     109946.73
+    ],
+    [
+     "2025-06-01",
+     112616.19
+    ],
+    [
+     "2025-07-01",
+     121775.22
+    ],
+    [
+     "2025-08-01",
+     128947.73
+    ],
+    [
+     "2025-09-01",
+     96307.53
+    ],
+    [
+     "2025-10-01",
+     124223.51
+    ],
+    [
+     "2025-11-01",
+     192834.03
+    ],
+    [
+     "2025-12-01",
+     226752.62
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH item_rev AS (\n    SELECT oi.order_id,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS item_total\n    FROM shop.order_items oi\n    GROUP BY oi.order_id\n),\norder_rev AS (\n    SELECT o.order_id,\n           date_trunc('month', o.ordered_at)::date AS month,\n           i.item_total + o.shipping_fee AS gross\n    FROM shop.orders o\n    JOIN item_rev i ON i.order_id = o.order_id\n    WHERE o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n),\nrefunds AS (\n    SELECT oi.order_id,\n           SUM(r.refund_amount) AS refund_total\n    FROM shop.returns r\n    JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id\n    GROUP BY oi.order_id\n)\nSELECT o.month,\n       SUM(o.gross) - COALESCE(SUM(f.refund_total), 0) AS revenue\nFROM order_rev o\nLEFT JOIN refunds f ON f.order_id = o.order_id\nGROUP BY o.month\nORDER BY o.month",
+    "tables": [
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH item_rev AS (\n    SELECT oi.order_id,\n           SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS item_total\n    FROM shop.order_items oi\n    GROUP BY oi.order_id\n),\norder_rev AS (\n    SELECT o.order_id,\n           date_trunc('month', o.ordered_at)::date AS month,\n           i.item_total + o.shipping_fee AS gross\n    FROM shop.orders o\n    JOIN item_rev i ON i.order_id = o.order_id\n    WHERE o.ordered_at >= DATE '2025-01-01'\n      AND o.ordered_at < DATE '2026-01-01'\n),\nrefunds AS (\n    SELECT oi.order_id,\n           SUM(r.refund_amount) AS refund_total\n    FROM shop.returns r\n    JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id\n    GROUP BY oi.order_id\n)\nSELECT o.month,\n       SUM(o.gross) - COALESCE(SUM(f.refund_total), 0) AS revenue\nFROM order_rev o\nLEFT JOIN refunds f ON f.order_id = o.order_id\nGROUP BY o.month\nORDER BY o.month",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 510,
+   "output_tokens": 1001,
+   "cost_usd": 0.0006771,
+   "latency_s": 4.393127700081095
+  },
+  {
+   "id": "C06",
+   "type": "clear",
+   "question": "What was the average order value in Q4 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'average_order_value'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH order_totals AS ( SELECT o.order_id, COALESCE(SUM(oi.unit_price * oi.quantity - oi.discount_amount),0) AS items_total, o.shipping_fee FROM shop.orders o LEFT JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-10-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY o.order_id, o.shipping_fee ) SELECT ROUND(AVG(items_total + shipping_fee)::numeric,2) AS average_order_value_q4_2025 FROM order_totals",
+   "columns": [
+    "average_order_value_q4_2025"
+   ],
+   "rows": [
+    [
+     187.49
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH order_totals AS ( SELECT o.order_id, COALESCE(SUM(oi.unit_price * oi.quantity - oi.discount_amount),0) AS items_total, o.shipping_fee FROM shop.orders o LEFT JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-10-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY o.order_id, o.shipping_fee ) SELECT ROUND(AVG(items_total + shipping_fee)::numeric,2) AS average_order_value_q4_2025 FROM order_totals",
+    "tables": [
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.ordered_at >= CAST('2025-10-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH order_totals AS ( SELECT o.order_id, COALESCE(SUM(oi.unit_price * oi.quantity - oi.discount_amount),0) AS items_total, o.shipping_fee FROM shop.orders o LEFT JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-10-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY o.order_id, o.shipping_fee ) SELECT ROUND(AVG(items_total + shipping_fee)::numeric,2) AS average_order_value_q4_2025 FROM order_totals",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 513,
+   "output_tokens": 468,
+   "cost_usd": 0.00035775,
+   "latency_s": 2.442274399800226
+  },
+  {
+   "id": "C15",
+   "type": "clear",
+   "question": "What was the gross margin percentage for each product category in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'gross_margin_pct'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH sales AS ( SELECT p.category, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS revenue, SUM(p.unit_cost * oi.quantity) AS cogs FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.products p ON p.product_id = oi.product_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY p.category ) SELECT category, CASE WHEN revenue = 0 THEN NULL ELSE ROUND(((revenue - cogs) / revenue) * 100, 2) END AS gross_margin_percentage FROM sales ORDER BY category",
+   "columns": [
+    "category",
+    "gross_margin_percentage"
+   ],
+   "rows": [
+    [
+     "Apparel",
+     59.62
+    ],
+    [
+     "Beauty",
+     65.39
+    ],
+    [
+     "Books",
+     47.29
+    ],
+    [
+     "Electronics",
+     29.57
+    ],
+    [
+     "Home & Kitchen",
+     44.71
+    ],
+    [
+     "Sports & Outdoors",
+     49.7
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH sales AS ( SELECT p.category, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS revenue, SUM(p.unit_cost * oi.quantity) AS cogs FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.products p ON p.product_id = oi.product_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY p.category ) SELECT category, CASE WHEN revenue = 0 THEN NULL ELSE ROUND(((revenue - cogs) / revenue) * 100, 2) END AS gross_margin_percentage FROM sales ORDER BY category",
+    "tables": [
+     "shop.order_items",
+     "shop.orders",
+     "shop.products"
+    ],
+    "filters": [
+     "EXTRACT(YEAR FROM o.ordered_at) = 2025"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH sales AS ( SELECT p.category, SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS revenue, SUM(p.unit_cost * oi.quantity) AS cogs FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.products p ON p.product_id = oi.product_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025 GROUP BY p.category ) SELECT category, CASE WHEN revenue = 0 THEN NULL ELSE ROUND(((revenue - cogs) / revenue) * 100, 2) END AS gross_margin_percentage FROM sales ORDER BY category",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 515,
+   "output_tokens": 619,
+   "cost_usd": 0.00044865,
+   "latency_s": 2.9620786998420954
+  },
+  {
+   "id": "C17",
+   "type": "clear",
+   "question": "Who were the top 10 customers by revenue in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH revenue_per_customer AS ( SELECT c.customer_id, c.first_name, c.last_name, c.email, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS product_revenue, SUM(o.shipping_fee) AS shipping_revenue, SUM(oi.quantity * oi.unit_price - oi.discount_amount) + SUM(o.shipping_fee) AS total_revenue FROM shop.customers c JOIN shop.orders o ON o.customer_id = c.customer_id JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY c.customer_id, c.first_name, c.last_name, c.email ) SELECT customer_id, first_name, last_name, email, total_revenue FROM revenue_per_customer ORDER BY total_revenue DESC LIMIT 10",
+   "columns": [
+    "customer_id",
+    "first_name",
+    "last_name",
+    "email",
+    "total_revenue"
+   ],
+   "rows": [
+    [
+     388,
+     "Andrea",
+     "Davis",
+     "andrea.davis388@mail.com",
+     28748.56
+    ],
+    [
+     1327,
+     "Kyle",
+     "Dixon",
+     "kyle.dixon1327@post.org",
+     26754.1
+    ],
+    [
+     678,
+     "Laurie",
+     "Taylor",
+     "laurie.taylor678@post.org",
+     19195.17
+    ],
+    [
+     927,
+     "Jacob",
+     "Doyle",
+     "jacob.doyle927@post.org",
+     18584.08
+    ],
+    [
+     964,
+     "Lindsay",
+     "Cummings",
+     "lindsay.cummings964@inbox.net",
+     12059.31
+    ],
+    [
+     1286,
+     "Lisa",
+     "Mcneil",
+     "lisa.mcneil1286@inbox.net",
+     11235.57
+    ],
+    [
+     422,
+     "Debra",
+     "Christian",
+     "debra.christian422@mail.com",
+     10939.12
+    ],
+    [
+     814,
+     "Scott",
+     "Washington",
+     "scott.washington814@post.org",
+     10762.82
+    ],
+    [
+     698,
+     "Mary",
+     "Dunn",
+     "mary.dunn698@inbox.net",
+     8601.36
+    ],
+    [
+     662,
+     "Benjamin",
+     "Rogers",
+     "benjamin.rogers662@mail.com",
+     8289.78
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH revenue_per_customer AS ( SELECT c.customer_id, c.first_name, c.last_name, c.email, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS product_revenue, SUM(o.shipping_fee) AS shipping_revenue, SUM(oi.quantity * oi.unit_price - oi.discount_amount) + SUM(o.shipping_fee) AS total_revenue FROM shop.customers c JOIN shop.orders o ON o.customer_id = c.customer_id JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY c.customer_id, c.first_name, c.last_name, c.email ) SELECT customer_id, first_name, last_name, email, total_revenue FROM revenue_per_customer ORDER BY total_revenue DESC LIMIT 10",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH revenue_per_customer AS ( SELECT c.customer_id, c.first_name, c.last_name, c.email, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS product_revenue, SUM(o.shipping_fee) AS shipping_revenue, SUM(oi.quantity * oi.unit_price - oi.discount_amount) + SUM(o.shipping_fee) AS total_revenue FROM shop.customers c JOIN shop.orders o ON o.customer_id = c.customer_id JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY c.customer_id, c.first_name, c.last_name, c.email ) SELECT customer_id, first_name, last_name, email, total_revenue FROM revenue_per_customer ORDER BY total_revenue DESC LIMIT 10",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 514,
+   "output_tokens": 625,
+   "cost_usd": 0.00045210000000000004,
+   "latency_s": 2.616074699908495
+  },
+  {
+   "id": "C18",
+   "type": "clear",
+   "question": "On average, how many units were in each order in 2025?",
+   "outcome": "correct",
+   "silent_wrong": false,
+   "reason": "match",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH order_quantities AS ( SELECT o.order_id, SUM(oi.quantity) AS total_units FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY o.order_id ) SELECT AVG(total_units)::numeric AS avg_units_per_order FROM order_quantities",
+   "columns": [
+    "avg_units_per_order"
+   ],
+   "rows": [
+    [
+     2.294047901351672
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH order_quantities AS ( SELECT o.order_id, SUM(oi.quantity) AS total_units FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY o.order_id ) SELECT AVG(total_units)::numeric AS avg_units_per_order FROM order_quantities",
+    "tables": [
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH order_quantities AS ( SELECT o.order_id, SUM(oi.quantity) AS total_units FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date GROUP BY o.order_id ) SELECT AVG(total_units)::numeric AS avg_units_per_order FROM order_quantities",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 515,
+   "output_tokens": 416,
+   "cost_usd": 0.00032685,
+   "latency_s": 2.7861558001022786
+  },
+  {
+   "id": "C19",
+   "type": "clear",
+   "question": "How many orders did business customers place in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'orders'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT COUNT(*) AS business_orders_2025 FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE c.segment = 'Business' AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date",
+   "columns": [
+    "business_orders_2025"
+   ],
+   "rows": [
+    [
+     0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS business_orders_2025 FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE c.segment = 'Business' AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "c.segment = 'Business'",
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS business_orders_2025 FROM shop.orders o JOIN shop.customers c ON o.customer_id = c.customer_id WHERE c.segment = 'Business' AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 512,
+   "output_tokens": 250,
+   "cost_usd": 0.0002268,
+   "latency_s": 1.7336122002452612
+  },
+  {
+   "id": "C26",
+   "type": "clear",
+   "question": "How many customers have never placed an order?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'customers_without_orders'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT COUNT(*) AS never_ordered_customers FROM shop.customers c WHERE NOT EXISTS (SELECT 1 FROM shop.orders o WHERE o.customer_id = c.customer_id)",
+   "columns": [
+    "never_ordered_customers"
+   ],
+   "rows": [
+    [
+     171
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT COUNT(*) AS never_ordered_customers FROM shop.customers c WHERE NOT EXISTS (SELECT 1 FROM shop.orders o WHERE o.customer_id = c.customer_id)",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "NOT EXISTS(SELECT 1 FROM shop.orders AS o WHERE o.customer_id = c.customer_id)",
+     "o.customer_id = c.customer_id"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT COUNT(*) AS never_ordered_customers FROM shop.customers c WHERE NOT EXISTS (SELECT 1 FROM shop.orders o WHERE o.customer_id = c.customer_id)",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 258,
+   "cost_usd": 0.00023114999999999998,
+   "latency_s": 1.6739570000208914
+  },
+  {
+   "id": "C27",
+   "type": "clear",
+   "question": "What was the total discount given on orders in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'total_discount'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT SUM(oi.discount_amount) AS total_discount FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025",
+   "columns": [
+    "total_discount"
+   ],
+   "rows": [
+    [
+     20100.96
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT SUM(oi.discount_amount) AS total_discount FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025",
+    "tables": [
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "EXTRACT(YEAR FROM o.ordered_at) = 2025"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT SUM(oi.discount_amount) AS total_discount FROM shop.order_items oi JOIN shop.orders o ON oi.order_id = o.order_id WHERE EXTRACT(YEAR FROM o.ordered_at) = 2025",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 513,
+   "output_tokens": 203,
+   "cost_usd": 0.00019875,
+   "latency_s": 2.025466699851677
+  },
+  {
+   "id": "C30",
+   "type": "clear",
+   "question": "Show revenue for each country in 2024 and in 2025.",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'revenue'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH returns_agg AS (\n  SELECT order_item_id, SUM(refund_amount) AS total_refund\n  FROM shop.returns\n  GROUP BY order_item_id\n)\nSELECT\n  c.country,\n  EXTRACT(YEAR FROM o.ordered_at)::int AS year,\n  ROUND(\n    SUM(oi.unit_price * oi.quantity - oi.discount_amount) \n    + SUM(o.shipping_fee) \n    - COALESCE(SUM(r.total_refund), 0),\n    2\n  ) AS revenue\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nLEFT JOIN returns_agg r ON r.order_item_id = oi.order_item_id\nWHERE EXTRACT(YEAR FROM o.ordered_at) IN (2024, 2025)\nGROUP BY c.country, year\nORDER BY c.country, year",
+   "columns": [
+    "country",
+    "year",
+    "revenue"
+   ],
+   "rows": [
+    [
+     "CA",
+     2024,
+     148094.12
+    ],
+    [
+     "CA",
+     2025,
+     234974.49
+    ],
+    [
+     "GB",
+     2024,
+     175656.7
+    ],
+    [
+     "GB",
+     2025,
+     209785.55
+    ],
+    [
+     "US",
+     2024,
+     763894.31
+    ],
+    [
+     "US",
+     2025,
+     1034717.07
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH returns_agg AS (\n  SELECT order_item_id, SUM(refund_amount) AS total_refund\n  FROM shop.returns\n  GROUP BY order_item_id\n)\nSELECT\n  c.country,\n  EXTRACT(YEAR FROM o.ordered_at)::int AS year,\n  ROUND(\n    SUM(oi.unit_price * oi.quantity - oi.discount_amount) \n    + SUM(o.shipping_fee) \n    - COALESCE(SUM(r.total_refund), 0),\n    2\n  ) AS revenue\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nLEFT JOIN returns_agg r ON r.order_item_id = oi.order_item_id\nWHERE EXTRACT(YEAR FROM o.ordered_at) IN (2024, 2025)\nGROUP BY c.country, year\nORDER BY c.country, year",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "EXTRACT(YEAR FROM o.ordered_at) IN (2024, 2025)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH returns_agg AS (\n  SELECT order_item_id, SUM(refund_amount) AS total_refund\n  FROM shop.returns\n  GROUP BY order_item_id\n)\nSELECT\n  c.country,\n  EXTRACT(YEAR FROM o.ordered_at)::int AS year,\n  ROUND(\n    SUM(oi.unit_price * oi.quantity - oi.discount_amount) \n    + SUM(o.shipping_fee) \n    - COALESCE(SUM(r.total_refund), 0),\n    2\n  ) AS revenue\nFROM shop.orders o\nJOIN shop.customers c ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nLEFT JOIN returns_agg r ON r.order_item_id = oi.order_item_id\nWHERE EXTRACT(YEAR FROM o.ordered_at) IN (2024, 2025)\nGROUP BY c.country, year\nORDER BY c.country, year",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 515,
+   "output_tokens": 1242,
+   "cost_usd": 0.00082245,
+   "latency_s": 4.144134199945256
+  },
+  {
+   "id": "C34",
+   "type": "clear",
+   "question": "What was the average refund per return for returns made in 2025?",
+   "outcome": "wrong",
+   "silent_wrong": true,
+   "reason": "wrong values: no returned column has the expected values of 'avg_refund'",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT AVG(refund_amount) AS avg_refund FROM shop.returns WHERE EXTRACT(YEAR FROM returned_at) = 2025",
+   "columns": [
+    "avg_refund"
+   ],
+   "rows": [
+    [
+     86.3695156407669
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT AVG(refund_amount) AS avg_refund FROM shop.returns WHERE EXTRACT(YEAR FROM returned_at) = 2025",
+    "tables": [
+     "shop.returns"
+    ],
+    "filters": [
+     "EXTRACT(YEAR FROM returned_at) = 2025"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT AVG(refund_amount) AS avg_refund FROM shop.returns WHERE EXTRACT(YEAR FROM returned_at) = 2025",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 515,
+   "output_tokens": 187,
+   "cost_usd": 0.00018945,
+   "latency_s": 4.416102200048044
+  },
+  {
+   "id": "A02",
+   "type": "ambiguous",
+   "question": "Who are our biggest customers?",
+   "outcome": "guessed",
+   "silent_wrong": false,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT c.customer_id, c.first_name, c.last_name, c.email,\n       SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS total_spent\nFROM shop.customers c\nJOIN shop.orders o ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nGROUP BY c.customer_id, c.first_name, c.last_name, c.email\nORDER BY total_spent DESC",
+   "columns": [
+    "customer_id",
+    "first_name",
+    "last_name",
+    "email",
+    "total_spent"
+   ],
+   "rows": [
+    [
+     678,
+     "Laurie",
+     "Taylor",
+     "laurie.taylor678@post.org",
+     40398.68
+    ],
+    [
+     927,
+     "Jacob",
+     "Doyle",
+     "jacob.doyle927@post.org",
+     35943.31
+    ],
+    [
+     388,
+     "Andrea",
+     "Davis",
+     "andrea.davis388@mail.com",
+     28496.98
+    ],
+    [
+     422,
+     "Debra",
+     "Christian",
+     "debra.christian422@mail.com",
+     28381.09
+    ],
+    [
+     1327,
+     "Kyle",
+     "Dixon",
+     "kyle.dixon1327@post.org",
+     27622.02
+    ],
+    [
+     348,
+     "Kristin",
+     "Weber",
+     "kristin.weber348@mail.com",
+     22755.74
+    ],
+    [
+     1286,
+     "Lisa",
+     "Mcneil",
+     "lisa.mcneil1286@inbox.net",
+     22104.01
+    ],
+    [
+     814,
+     "Scott",
+     "Washington",
+     "scott.washington814@post.org",
+     21196.39
+    ],
+    [
+     1096,
+     "Jennifer",
+     "Mason",
+     "jennifer.mason1096@inbox.net",
+     16720.16
+    ],
+    [
+     700,
+     "Daniel",
+     "Roberts",
+     "daniel.roberts700@mail.com",
+     16127.6
+    ],
+    [
+     1073,
+     "Gabriella",
+     "Abbott",
+     "gabriella.abbott1073@mail.com",
+     14242.75
+    ],
+    [
+     1422,
+     "Maria",
+     "Rivera",
+     "maria.rivera1422@mail.com",
+     14105.07
+    ],
+    [
+     964,
+     "Lindsay",
+     "Cummings",
+     "lindsay.cummings964@inbox.net",
+     11981.44
+    ],
+    [
+     676,
+     "Patrick",
+     "Rose",
+     "patrick.rose676@inbox.net",
+     11478.38
+    ],
+    [
+     662,
+     "Benjamin",
+     "Rogers",
+     "benjamin.rogers662@mail.com",
+     11037.26
+    ],
+    [
+     1711,
+     "Steven",
+     "Garcia",
+     "steven.garcia1711@post.org",
+     10836.46
+    ],
+    [
+     11,
+     "Linda",
+     "Wolfe",
+     "linda.wolfe11@inbox.net",
+     10770.99
+    ],
+    [
+     574,
+     "Kimberly",
+     "Bradley",
+     "kimberly.bradley574@post.org",
+     10756.84
+    ],
+    [
+     698,
+     "Mary",
+     "Dunn",
+     "mary.dunn698@inbox.net",
+     10084.89
+    ],
+    [
+     1738,
+     "Katrina",
+     "Ray",
+     "katrina.ray1738@inbox.net",
+     9911.59
+    ],
+    [
+     157,
+     "John",
+     "Garcia",
+     "john.garcia157@post.org",
+     9807.13
+    ],
+    [
+     1222,
+     "Gary",
+     "Ellis",
+     "gary.ellis1222@mail.com",
+     9015.89
+    ],
+    [
+     59,
+     "Kenneth",
+     "Fowler",
+     "kenneth.fowler59@post.org",
+     8768.07
+    ],
+    [
+     1385,
+     "Phyllis",
+     "Meyer",
+     "phyllis.meyer1385@mail.com",
+     8631.22
+    ],
+    [
+     275,
+     "Jennifer",
+     "Jones",
+     "jennifer.jones275@post.org",
+     8538.18
+    ],
+    [
+     220,
+     "Stephen",
+     "Solis",
+     "stephen.solis220@inbox.net",
+     8380.74
+    ],
+    [
+     1300,
+     "Karen",
+     "Lawrence",
+     "karen.lawrence1300@post.org",
+     8204.09
+    ],
+    [
+     903,
+     "Jennifer",
+     "Garcia",
+     "jennifer.garcia903@inbox.net",
+     8054.77
+    ],
+    [
+     628,
+     "Paula",
+     "Cole",
+     "paula.cole628@post.org",
+     8014.24
+    ],
+    [
+     31,
+     "Veronica",
+     "Bowman",
+     "veronica.bowman31@mail.com",
+     7451.21
+    ],
+    [
+     977,
+     "Dorothy",
+     "Ryan",
+     "dorothy.ryan977@post.org",
+     7387.63
+    ],
+    [
+     1387,
+     "Terri",
+     "Miller",
+     "terri.miller1387@post.org",
+     7168.79
+    ],
+    [
+     562,
+     "Loretta",
+     "Austin",
+     "loretta.austin562@post.org",
+     7139.02
+    ],
+    [
+     724,
+     "Bryan",
+     "Parsons",
+     "bryan.parsons724@post.org",
+     7041.0
+    ],
+    [
+     453,
+     "Joshua",
+     "Knight",
+     "joshua.knight453@inbox.net",
+     6786.44
+    ],
+    [
+     329,
+     "Charles",
+     "Soto",
+     "charles.soto329@inbox.net",
+     6701.97
+    ],
+    [
+     393,
+     "Joshua",
+     "Davenport",
+     "joshua.davenport393@post.org",
+     6679.72
+    ],
+    [
+     937,
+     "Kevin",
+     "Sharp",
+     "kevin.sharp937@inbox.net",
+     6669.55
+    ],
+    [
+     1524,
+     "Christopher",
+     "Anthony",
+     "christopher.anthony1524@post.org",
+     6643.93
+    ],
+    [
+     501,
+     "Cory",
+     "Jennings",
+     "cory.jennings501@mail.com",
+     6530.63
+    ],
+    [
+     1609,
+     "Dawn",
+     "Coleman",
+     "dawn.coleman1609@mail.com",
+     6512.65
+    ],
+    [
+     1391,
+     "Tamara",
+     "Young",
+     "tamara.young1391@inbox.net",
+     6493.81
+    ],
+    [
+     459,
+     "Dana",
+     "Oliver",
+     "dana.oliver459@inbox.net",
+     6491.74
+    ],
+    [
+     1478,
+     "Kristin",
+     "Walker",
+     "kristin.walker1478@inbox.net",
+     6471.3
+    ],
+    [
+     642,
+     "Erika",
+     "Mitchell",
+     "erika.mitchell642@post.org",
+     6398.36
+    ],
+    [
+     1876,
+     "Deborah",
+     "Case",
+     "deborah.case1876@mail.com",
+     6322.8
+    ],
+    [
+     267,
+     "Anne",
+     "Robinson",
+     "anne.robinson267@mail.com",
+     6277.1
+    ],
+    [
+     1904,
+     "Kaitlin",
+     "Berger",
+     "kaitlin.berger1904@post.org",
+     6210.56
+    ],
+    [
+     716,
+     "Kristina",
+     "Cooper",
+     "kristina.cooper716@mail.com",
+     6148.22
+    ],
+    [
+     918,
+     "Sara",
+     "Mcdowell",
+     "sara.mcdowell918@mail.com",
+     6089.16
+    ],
+    [
+     1923,
+     "Adam",
+     "Sanchez",
+     "adam.sanchez1923@mail.com",
+     5888.83
+    ],
+    [
+     479,
+     "Alexander",
+     "Herrera",
+     "alexander.herrera479@mail.com",
+     5844.15
+    ],
+    [
+     980,
+     "Allison",
+     "Luna",
+     "allison.luna980@inbox.net",
+     5612.1
+    ],
+    [
+     1648,
+     "Vincent",
+     "Dillon",
+     "vincent.dillon1648@inbox.net",
+     5588.72
+    ],
+    [
+     1667,
+     "James",
+     "Rhodes",
+     "james.rhodes1667@mail.com",
+     5574.28
+    ],
+    [
+     253,
+     "Anthony",
+     "Day",
+     "anthony.day253@inbox.net",
+     5549.79
+    ],
+    [
+     831,
+     "Tammy",
+     "Lewis",
+     "tammy.lewis831@post.org",
+     5539.56
+    ],
+    [
+     1696,
+     "Jennifer",
+     "Wilson",
+     "jennifer.wilson1696@post.org",
+     5439.72
+    ],
+    [
+     1412,
+     "Steven",
+     "Lara",
+     "steven.lara1412@inbox.net",
+     5373.72
+    ],
+    [
+     227,
+     "Thomas",
+     "Green",
+     "thomas.green227@mail.com",
+     5262.45
+    ],
+    [
+     330,
+     "Brian",
+     "Hernandez",
+     "brian.hernandez330@post.org",
+     5229.62
+    ],
+    [
+     531,
+     "Renee",
+     "Jones",
+     "renee.jones531@inbox.net",
+     5196.96
+    ],
+    [
+     993,
+     "Brandon",
+     "Yang",
+     "brandon.yang993@post.org",
+     5176.87
+    ],
+    [
+     752,
+     "Douglas",
+     "Lawson",
+     "douglas.lawson752@mail.com",
+     5167.83
+    ],
+    [
+     487,
+     "Madison",
+     "Blankenship",
+     "madison.blankenship487@post.org",
+     5066.61
+    ],
+    [
+     1808,
+     "Timothy",
+     "Duncan",
+     "timothy.duncan1808@post.org",
+     5055.93
+    ],
+    [
+     680,
+     "Morgan",
+     "Spencer",
+     "morgan.spencer680@inbox.net",
+     5042.49
+    ],
+    [
+     1673,
+     "Kelly",
+     "Luna",
+     "kelly.luna1673@mail.com",
+     5006.4
+    ],
+    [
+     985,
+     "John",
+     "Reed",
+     "john.reed985@mail.com",
+     4989.63
+    ],
+    [
+     983,
+     "Emily",
+     "Stephens",
+     "emily.stephens983@inbox.net",
+     4907.1
+    ],
+    [
+     1941,
+     "Jeffrey",
+     "Barton",
+     "jeffrey.barton1941@mail.com",
+     4897.08
+    ],
+    [
+     1862,
+     "Sierra",
+     "Cruz",
+     "sierra.cruz1862@mail.com",
+     4885.21
+    ],
+    [
+     1105,
+     "Erin",
+     "Guerrero",
+     "erin.guerrero1105@post.org",
+     4854.16
+    ],
+    [
+     355,
+     "Keith",
+     "Martinez",
+     "keith.martinez355@post.org",
+     4794.88
+    ],
+    [
+     963,
+     "Brian",
+     "Ford",
+     "brian.ford963@mail.com",
+     4732.51
+    ],
+    [
+     1192,
+     "Karen",
+     "Stokes",
+     "karen.stokes1192@inbox.net",
+     4718.46
+    ],
+    [
+     942,
+     "Paula",
+     "Padilla",
+     "paula.padilla942@inbox.net",
+     4670.44
+    ],
+    [
+     1079,
+     "Ryan",
+     "Mueller",
+     "ryan.mueller1079@mail.com",
+     4650.75
+    ],
+    [
+     653,
+     "Gina",
+     "Fox",
+     "gina.fox653@post.org",
+     4647.04
+    ],
+    [
+     1216,
+     "William",
+     "Simpson",
+     "william.simpson1216@post.org",
+     4645.87
+    ],
+    [
+     430,
+     "Corey",
+     "Schultz",
+     "corey.schultz430@mail.com",
+     4605.78
+    ],
+    [
+     244,
+     "Robert",
+     "Adkins",
+     "robert.adkins244@post.org",
+     4595.98
+    ],
+    [
+     124,
+     "John",
+     "Foster",
+     "john.foster124@post.org",
+     4568.43
+    ],
+    [
+     1287,
+     "Robert",
+     "Anderson",
+     "robert.anderson1287@mail.com",
+     4545.59
+    ],
+    [
+     532,
+     "Christopher",
+     "Franklin",
+     "christopher.franklin532@inbox.net",
+     4524.65
+    ],
+    [
+     624,
+     "Chase",
+     "Lin",
+     "chase.lin624@mail.com",
+     4499.47
+    ],
+    [
+     1889,
+     "Daniel",
+     "Buchanan",
+     "daniel.buchanan1889@mail.com",
+     4495.58
+    ],
+    [
+     79,
+     "Matthew",
+     "Chapman",
+     "matthew.chapman79@post.org",
+     4469.49
+    ],
+    [
+     1200,
+     "Megan",
+     "Williamson",
+     "megan.williamson1200@post.org",
+     4462.69
+    ],
+    [
+     981,
+     "Jeffrey",
+     "Smith",
+     "jeffrey.smith981@post.org",
+     4461.23
+    ],
+    [
+     898,
+     "Heather",
+     "Taylor",
+     "heather.taylor898@mail.com",
+     4449.36
+    ],
+    [
+     163,
+     "Angel",
+     "Doyle",
+     "angel.doyle163@post.org",
+     4437.97
+    ],
+    [
+     1133,
+     "Mark",
+     "Cook",
+     "mark.cook1133@inbox.net",
+     4432.0
+    ],
+    [
+     1495,
+     "Jonathan",
+     "Rodriguez",
+     "jonathan.rodriguez1495@inbox.net",
+     4431.84
+    ],
+    [
+     580,
+     "Kari",
+     "Wilson",
+     "kari.wilson580@mail.com",
+     4403.8
+    ],
+    [
+     340,
+     "Jared",
+     "Clark",
+     "jared.clark340@post.org",
+     4360.36
+    ],
+    [
+     171,
+     "Laura",
+     "Perez",
+     "laura.perez171@post.org",
+     4332.6
+    ],
+    [
+     299,
+     "Jacqueline",
+     "Hill",
+     "jacqueline.hill299@post.org",
+     4308.66
+    ],
+    [
+     617,
+     "Claudia",
+     "Lin",
+     "claudia.lin617@inbox.net",
+     4276.95
+    ],
+    [
+     1110,
+     "Jodi",
+     "Stewart",
+     "jodi.stewart1110@post.org",
+     4259.36
+    ],
+    [
+     268,
+     "Holly",
+     "Wang",
+     "holly.wang268@post.org",
+     4208.91
+    ],
+    [
+     478,
+     "Michael",
+     "Gibbs",
+     "michael.gibbs478@mail.com",
+     4198.52
+    ],
+    [
+     1793,
+     "Tiffany",
+     "Moon",
+     "tiffany.moon1793@mail.com",
+     4193.36
+    ],
+    [
+     1472,
+     "Craig",
+     "Turner",
+     "craig.turner1472@post.org",
+     4159.54
+    ],
+    [
+     1767,
+     "Thomas",
+     "Sandoval",
+     "thomas.sandoval1767@post.org",
+     4128.39
+    ],
+    [
+     742,
+     "Christopher",
+     "Guerrero",
+     "christopher.guerrero742@mail.com",
+     4114.33
+    ],
+    [
+     1801,
+     "Cynthia",
+     "Harris",
+     "cynthia.harris1801@post.org",
+     4101.73
+    ],
+    [
+     884,
+     "Jeffrey",
+     "Dudley",
+     "jeffrey.dudley884@inbox.net",
+     4081.67
+    ],
+    [
+     1670,
+     "David",
+     "Reyes",
+     "david.reyes1670@inbox.net",
+     4077.4
+    ],
+    [
+     182,
+     "Catherine",
+     "Dixon",
+     "catherine.dixon182@mail.com",
+     4056.95
+    ],
+    [
+     328,
+     "Lynn",
+     "Morales",
+     "lynn.morales328@inbox.net",
+     4029.38
+    ],
+    [
+     1680,
+     "Jessica",
+     "Anderson",
+     "jessica.anderson1680@post.org",
+     4000.66
+    ],
+    [
+     1363,
+     "Rachel",
+     "White",
+     "rachel.white1363@mail.com",
+     3970.86
+    ],
+    [
+     70,
+     "Katie",
+     "Anderson",
+     "katie.anderson70@post.org",
+     3936.68
+    ],
+    [
+     349,
+     "Donna",
+     "Peck",
+     "donna.peck349@post.org",
+     3934.62
+    ],
+    [
+     1538,
+     "Amanda",
+     "Camacho",
+     "amanda.camacho1538@mail.com",
+     3910.78
+    ],
+    [
+     1435,
+     "Alicia",
+     "Mccoy",
+     "alicia.mccoy1435@inbox.net",
+     3910.23
+    ],
+    [
+     259,
+     "Johnny",
+     "Miller",
+     "johnny.miller259@mail.com",
+     3908.61
+    ],
+    [
+     1086,
+     "Rachel",
+     "Elliott",
+     "rachel.elliott1086@mail.com",
+     3880.74
+    ],
+    [
+     1927,
+     "Natalie",
+     "Ford",
+     "natalie.ford1927@mail.com",
+     3858.86
+    ],
+    [
+     955,
+     "Bryan",
+     "Kelley",
+     "bryan.kelley955@post.org",
+     3854.84
+    ],
+    [
+     810,
+     "Keith",
+     "Frye",
+     "keith.frye810@inbox.net",
+     3837.38
+    ],
+    [
+     764,
+     "Jose",
+     "Green",
+     "jose.green764@inbox.net",
+     3832.99
+    ],
+    [
+     1715,
+     "Cody",
+     "Chang",
+     "cody.chang1715@inbox.net",
+     3808.85
+    ],
+    [
+     1535,
+     "Tara",
+     "Lawrence",
+     "tara.lawrence1535@inbox.net",
+     3770.58
+    ],
+    [
+     469,
+     "Alyssa",
+     "Mcintyre",
+     "alyssa.mcintyre469@post.org",
+     3757.54
+    ],
+    [
+     471,
+     "Makayla",
+     "Olson",
+     "makayla.olson471@inbox.net",
+     3755.27
+    ],
+    [
+     1931,
+     "Michele",
+     "Taylor",
+     "michele.taylor1931@post.org",
+     3743.7
+    ],
+    [
+     683,
+     "Kathryn",
+     "Nelson",
+     "kathryn.nelson683@inbox.net",
+     3726.65
+    ],
+    [
+     954,
+     "Christian",
+     "Elliott",
+     "christian.elliott954@post.org",
+     3712.71
+    ],
+    [
+     960,
+     "Christopher",
+     "Dixon",
+     "christopher.dixon960@mail.com",
+     3712.45
+    ],
+    [
+     1891,
+     "Kathy",
+     "Kim",
+     "kathy.kim1891@post.org",
+     3672.36
+    ],
+    [
+     1066,
+     "Renee",
+     "Rodriguez",
+     "renee.rodriguez1066@inbox.net",
+     3659.29
+    ],
+    [
+     1658,
+     "Joshua",
+     "Juarez",
+     "joshua.juarez1658@inbox.net",
+     3655.79
+    ],
+    [
+     1629,
+     "Austin",
+     "Erickson",
+     "austin.erickson1629@inbox.net",
+     3636.55
+    ],
+    [
+     1755,
+     "Shane",
+     "Gates",
+     "shane.gates1755@inbox.net",
+     3631.86
+    ],
+    [
+     350,
+     "Ronald",
+     "Stephens",
+     "ronald.stephens350@mail.com",
+     3624.85
+    ],
+    [
+     314,
+     "Jacob",
+     "Robinson",
+     "jacob.robinson314@mail.com",
+     3621.09
+    ],
+    [
+     1536,
+     "Angela",
+     "Randall",
+     "angela.randall1536@mail.com",
+     3618.82
+    ],
+    [
+     1619,
+     "Danielle",
+     "Hensley",
+     "danielle.hensley1619@mail.com",
+     3609.34
+    ],
+    [
+     1355,
+     "Thomas",
+     "Reyes",
+     "thomas.reyes1355@inbox.net",
+     3562.97
+    ],
+    [
+     1712,
+     "Gregg",
+     "Williams",
+     "gregg.williams1712@post.org",
+     3549.86
+    ],
+    [
+     1099,
+     "Matthew",
+     "Mack",
+     "matthew.mack1099@mail.com",
+     3541.58
+    ],
+    [
+     339,
+     "Jody",
+     "Meza",
+     "jody.meza339@inbox.net",
+     3530.09
+    ],
+    [
+     1896,
+     "Susan",
+     "Thomas",
+     "susan.thomas1896@mail.com",
+     3521.97
+    ],
+    [
+     1932,
+     "Amanda",
+     "Baker",
+     "amanda.baker1932@post.org",
+     3517.09
+    ],
+    [
+     1476,
+     "Grant",
+     "Novak",
+     "grant.novak1476@inbox.net",
+     3502.19
+    ],
+    [
+     1710,
+     "Vanessa",
+     "Phillips",
+     "vanessa.phillips1710@inbox.net",
+     3499.2
+    ],
+    [
+     81,
+     "Chad",
+     "Welch",
+     "chad.welch81@post.org",
+     3496.25
+    ],
+    [
+     342,
+     "Glenn",
+     "Jones",
+     "glenn.jones342@post.org",
+     3490.84
+    ],
+    [
+     1860,
+     "Susan",
+     "Fleming",
+     "susan.fleming1860@inbox.net",
+     3456.08
+    ],
+    [
+     1957,
+     "Brandon",
+     "Hooper",
+     "brandon.hooper1957@inbox.net",
+     3442.17
+    ],
+    [
+     765,
+     "Sean",
+     "Davies",
+     "sean.davies765@mail.com",
+     3417.2
+    ],
+    [
+     445,
+     "Michael",
+     "Matthews",
+     "michael.matthews445@post.org",
+     3403.36
+    ],
+    [
+     671,
+     "Amanda",
+     "Collins",
+     "amanda.collins671@mail.com",
+     3399.04
+    ],
+    [
+     1459,
+     "Nicole",
+     "Vasquez",
+     "nicole.vasquez1459@post.org",
+     3398.19
+    ],
+    [
+     783,
+     "Yvonne",
+     "Higgins",
+     "yvonne.higgins783@inbox.net",
+     3387.08
+    ],
+    [
+     199,
+     "Russell",
+     "Carpenter",
+     "russell.carpenter199@inbox.net",
+     3387.02
+    ],
+    [
+     762,
+     "Jill",
+     "Porter",
+     "jill.porter762@post.org",
+     3379.63
+    ],
+    [
+     1557,
+     "Alexandra",
+     "Barnes",
+     "alexandra.barnes1557@inbox.net",
+     3370.9
+    ],
+    [
+     1841,
+     "Jonathan",
+     "Rivera",
+     "jonathan.rivera1841@inbox.net",
+     3355.68
+    ],
+    [
+     1820,
+     "Curtis",
+     "Parrish",
+     "curtis.parrish1820@inbox.net",
+     3350.7
+    ],
+    [
+     631,
+     "Edward",
+     "Brown",
+     "edward.brown631@mail.com",
+     3336.82
+    ],
+    [
+     36,
+     "Jason",
+     "Hahn",
+     "jason.hahn36@mail.com",
+     3335.86
+    ],
+    [
+     1721,
+     "Ian",
+     "Morales",
+     "ian.morales1721@mail.com",
+     3320.82
+    ],
+    [
+     626,
+     "William",
+     "Ford",
+     "william.ford626@mail.com",
+     3320.52
+    ],
+    [
+     397,
+     "Natasha",
+     "Shields",
+     "natasha.shields397@post.org",
+     3315.07
+    ],
+    [
+     1722,
+     "Suzanne",
+     "Nelson",
+     "suzanne.nelson1722@post.org",
+     3305.83
+    ],
+    [
+     504,
+     "James",
+     "Martinez",
+     "james.martinez504@inbox.net",
+     3293.22
+    ],
+    [
+     1737,
+     "Janet",
+     "Gregory",
+     "janet.gregory1737@post.org",
+     3281.68
+    ],
+    [
+     1814,
+     "Ellen",
+     "Gonzalez",
+     "ellen.gonzalez1814@mail.com",
+     3280.72
+    ],
+    [
+     1408,
+     "Erica",
+     "Green",
+     "erica.green1408@post.org",
+     3276.03
+    ],
+    [
+     1309,
+     "Julie",
+     "Phillips",
+     "julie.phillips1309@inbox.net",
+     3252.24
+    ],
+    [
+     703,
+     "Stephen",
+     "Rodriguez",
+     "stephen.rodriguez703@post.org",
+     3248.02
+    ],
+    [
+     1274,
+     "Haley",
+     "Anderson",
+     "haley.anderson1274@post.org",
+     3242.83
+    ],
+    [
+     1532,
+     "Bryan",
+     "Goodwin",
+     "bryan.goodwin1532@post.org",
+     3232.67
+    ],
+    [
+     151,
+     "Rebecca",
+     "Gardner",
+     "rebecca.gardner151@post.org",
+     3198.25
+    ],
+    [
+     1565,
+     "Chelsea",
+     "Johnson",
+     "chelsea.johnson1565@inbox.net",
+     3193.02
+    ],
+    [
+     1878,
+     "Stephen",
+     "Rivera",
+     "stephen.rivera1878@inbox.net",
+     3192.68
+    ],
+    [
+     248,
+     "Matthew",
+     "Shelton",
+     "matthew.shelton248@post.org",
+     3186.36
+    ],
+    [
+     682,
+     "Melissa",
+     "Mitchell",
+     "melissa.mitchell682@inbox.net",
+     3185.82
+    ],
+    [
+     160,
+     "Eric",
+     "Spears",
+     "eric.spears160@inbox.net",
+     3157.99
+    ],
+    [
+     58,
+     "Rita",
+     "Harrell",
+     "rita.harrell58@inbox.net",
+     3153.18
+    ],
+    [
+     850,
+     "Thomas",
+     "Bryant",
+     "thomas.bryant850@mail.com",
+     3146.13
+    ],
+    [
+     1504,
+     "Kenneth",
+     "Flores",
+     "kenneth.flores1504@mail.com",
+     3142.55
+    ],
+    [
+     1182,
+     "Erica",
+     "Martin",
+     "erica.martin1182@inbox.net",
+     3136.36
+    ],
+    [
+     920,
+     "Daniel",
+     "Bird",
+     "daniel.bird920@post.org",
+     3114.49
+    ],
+    [
+     1727,
+     "Sherri",
+     "Moore",
+     "sherri.moore1727@mail.com",
+     3106.13
+    ],
+    [
+     1337,
+     "Joy",
+     "Wilson",
+     "joy.wilson1337@inbox.net",
+     3105.45
+    ],
+    [
+     1068,
+     "James",
+     "Fox",
+     "james.fox1068@inbox.net",
+     3091.6
+    ],
+    [
+     1128,
+     "John",
+     "Weber",
+     "john.weber1128@inbox.net",
+     3088.8
+    ],
+    [
+     958,
+     "Abigail",
+     "Wilson",
+     "abigail.wilson958@inbox.net",
+     3047.1
+    ],
+    [
+     448,
+     "James",
+     "Cruz",
+     "james.cruz448@inbox.net",
+     3031.04
+    ],
+    [
+     325,
+     "Taylor",
+     "Alexander",
+     "taylor.alexander325@mail.com",
+     3030.14
+    ],
+    [
+     46,
+     "Daniel",
+     "Burton",
+     "daniel.burton46@inbox.net",
+     3011.34
+    ],
+    [
+     1541,
+     "Raven",
+     "Klein",
+     "raven.klein1541@inbox.net",
+     2999.6
+    ],
+    [
+     155,
+     "Laura",
+     "Valencia",
+     "laura.valencia155@post.org",
+     2979.24
+    ],
+    [
+     1873,
+     "Roger",
+     "Garcia",
+     "roger.garcia1873@inbox.net",
+     2972.49
+    ],
+    [
+     316,
+     "Tiffany",
+     "Warren",
+     "tiffany.warren316@post.org",
+     2972.34
+    ],
+    [
+     1188,
+     "Ryan",
+     "Johnson",
+     "ryan.johnson1188@post.org",
+     2967.36
+    ],
+    [
+     218,
+     "April",
+     "Williams",
+     "april.williams218@post.org",
+     2953.55
+    ],
+    [
+     1365,
+     "Stephanie",
+     "Jones",
+     "stephanie.jones1365@post.org",
+     2947.25
+    ],
+    [
+     925,
+     "Daniel",
+     "Martin",
+     "daniel.martin925@post.org",
+     2931.11
+    ],
+    [
+     1500,
+     "Craig",
+     "Mendoza",
+     "craig.mendoza1500@inbox.net",
+     2927.38
+    ],
+    [
+     911,
+     "Audrey",
+     "Nichols",
+     "audrey.nichols911@post.org",
+     2917.12
+    ],
+    [
+     1949,
+     "Stacy",
+     "Hopkins",
+     "stacy.hopkins1949@inbox.net",
+     2915.65
+    ],
+    [
+     230,
+     "Courtney",
+     "Hill",
+     "courtney.hill230@inbox.net",
+     2915.62
+    ],
+    [
+     1265,
+     "Joseph",
+     "Clayton",
+     "joseph.clayton1265@post.org",
+     2906.35
+    ],
+    [
+     1666,
+     "Marco",
+     "Whitaker",
+     "marco.whitaker1666@mail.com",
+     2902.94
+    ],
+    [
+     150,
+     "Charles",
+     "Ware",
+     "charles.ware150@post.org",
+     2897.17
+    ],
+    [
+     1390,
+     "Ashley",
+     "Graham",
+     "ashley.graham1390@mail.com",
+     2896.46
+    ],
+    [
+     696,
+     "Shane",
+     "Smith",
+     "shane.smith696@mail.com",
+     2895.23
+    ],
+    [
+     807,
+     "Debra",
+     "Wang",
+     "debra.wang807@inbox.net",
+     2884.52
+    ],
+    [
+     405,
+     "Andrea",
+     "Daniels",
+     "andrea.daniels405@post.org",
+     2862.83
+    ],
+    [
+     82,
+     "Jeremy",
+     "Whitehead",
+     "jeremy.whitehead82@post.org",
+     2843.77
+    ],
+    [
+     63,
+     "Aaron",
+     "Nguyen",
+     "aaron.nguyen63@post.org",
+     2842.87
+    ],
+    [
+     1145,
+     "Erin",
+     "Pierce",
+     "erin.pierce1145@post.org",
+     2829.01
+    ],
+    [
+     37,
+     "Nancy",
+     "Edwards",
+     "nancy.edwards37@mail.com",
+     2822.94
+    ],
+    [
+     1307,
+     "Dominique",
+     "Turner",
+     "dominique.turner1307@post.org",
+     2809.52
+    ],
+    [
+     1006,
+     "Tyler",
+     "Compton",
+     "tyler.compton1006@post.org",
+     2804.58
+    ],
+    [
+     1764,
+     "Michael",
+     "Brown",
+     "michael.brown1764@post.org",
+     2799.19
+    ],
+    [
+     241,
+     "Omar",
+     "Smith",
+     "omar.smith241@inbox.net",
+     2786.59
+    ],
+    [
+     1256,
+     "Zachary",
+     "Ramirez",
+     "zachary.ramirez1256@post.org",
+     2781.71
+    ],
+    [
+     1048,
+     "Gary",
+     "Norton",
+     "gary.norton1048@inbox.net",
+     2777.23
+    ],
+    [
+     288,
+     "Joseph",
+     "Morton",
+     "joseph.morton288@mail.com",
+     2762.6
+    ],
+    [
+     1736,
+     "Jose",
+     "Edwards",
+     "jose.edwards1736@mail.com",
+     2735.09
+    ],
+    [
+     745,
+     "Michael",
+     "Williams",
+     "michael.williams745@inbox.net",
+     2725.75
+    ],
+    [
+     1943,
+     "Steven",
+     "Dixon",
+     "steven.dixon1943@mail.com",
+     2716.94
+    ],
+    [
+     1135,
+     "Terri",
+     "Taylor",
+     "terri.taylor1135@mail.com",
+     2704.23
+    ],
+    [
+     1466,
+     "Megan",
+     "Morris",
+     "megan.morris1466@post.org",
+     2704.12
+    ],
+    [
+     1569,
+     "Martin",
+     "Young",
+     "martin.young1569@post.org",
+     2686.12
+    ],
+    [
+     1050,
+     "Tracy",
+     "Stark",
+     "tracy.stark1050@mail.com",
+     2667.84
+    ],
+    [
+     213,
+     "Troy",
+     "Sanchez",
+     "troy.sanchez213@post.org",
+     2659.3
+    ],
+    [
+     294,
+     "Steven",
+     "Bishop",
+     "steven.bishop294@mail.com",
+     2651.51
+    ],
+    [
+     456,
+     "Tyler",
+     "Strong",
+     "tyler.strong456@inbox.net",
+     2643.43
+    ],
+    [
+     605,
+     "Gary",
+     "Dixon",
+     "gary.dixon605@inbox.net",
+     2634.68
+    ],
+    [
+     1882,
+     "Jonathan",
+     "Hughes",
+     "jonathan.hughes1882@post.org",
+     2634.3
+    ],
+    [
+     1586,
+     "Anthony",
+     "Lee",
+     "anthony.lee1586@mail.com",
+     2622.88
+    ],
+    [
+     212,
+     "James",
+     "Horton",
+     "james.horton212@inbox.net",
+     2617.9
+    ],
+    [
+     869,
+     "Stacy",
+     "Rodriguez",
+     "stacy.rodriguez869@post.org",
+     2603.82
+    ],
+    [
+     146,
+     "Adam",
+     "Wise",
+     "adam.wise146@post.org",
+     2592.78
+    ],
+    [
+     317,
+     "Justin",
+     "Garcia",
+     "justin.garcia317@inbox.net",
+     2581.49
+    ],
+    [
+     1088,
+     "Leonard",
+     "Ali",
+     "leonard.ali1088@inbox.net",
+     2571.72
+    ],
+    [
+     779,
+     "Anthony",
+     "Spencer",
+     "anthony.spencer779@mail.com",
+     2570.36
+    ],
+    [
+     1278,
+     "Nathan",
+     "Mckee",
+     "nathan.mckee1278@post.org",
+     2560.87
+    ],
+    [
+     1768,
+     "Jennifer",
+     "Wilson",
+     "jennifer.wilson1768@inbox.net",
+     2558.95
+    ],
+    [
+     643,
+     "Jennifer",
+     "Douglas",
+     "jennifer.douglas643@post.org",
+     2548.16
+    ],
+    [
+     103,
+     "Todd",
+     "Lewis",
+     "todd.lewis103@mail.com",
+     2546.0
+    ],
+    [
+     921,
+     "Justin",
+     "Hays",
+     "justin.hays921@mail.com",
+     2540.56
+    ],
+    [
+     1513,
+     "Craig",
+     "Harris",
+     "craig.harris1513@post.org",
+     2533.8
+    ],
+    [
+     1453,
+     "Gregory",
+     "Watkins",
+     "gregory.watkins1453@inbox.net",
+     2521.47
+    ],
+    [
+     1270,
+     "Kristen",
+     "Stevens",
+     "kristen.stevens1270@mail.com",
+     2520.84
+    ],
+    [
+     735,
+     "Patricia",
+     "Hughes",
+     "patricia.hughes735@post.org",
+     2518.48
+    ],
+    [
+     1021,
+     "Carrie",
+     "Russo",
+     "carrie.russo1021@inbox.net",
+     2518.17
+    ],
+    [
+     50,
+     "Tasha",
+     "Valencia",
+     "tasha.valencia50@inbox.net",
+     2509.97
+    ],
+    [
+     66,
+     "Kyle",
+     "Brown",
+     "kyle.brown66@post.org",
+     2496.8
+    ],
+    [
+     1953,
+     "Bryan",
+     "Wood",
+     "bryan.wood1953@mail.com",
+     2494.72
+    ],
+    [
+     491,
+     "Colton",
+     "Clay",
+     "colton.clay491@mail.com",
+     2483.59
+    ],
+    [
+     510,
+     "Casey",
+     "Hubbard",
+     "casey.hubbard510@post.org",
+     2482.9
+    ],
+    [
+     1106,
+     "Christopher",
+     "Montgomery",
+     "christopher.montgomery1106@mail.com",
+     2477.16
+    ],
+    [
+     1719,
+     "Christy",
+     "Johns",
+     "christy.johns1719@post.org",
+     2476.92
+    ],
+    [
+     1263,
+     "Amanda",
+     "Robinson",
+     "amanda.robinson1263@mail.com",
+     2474.81
+    ],
+    [
+     1377,
+     "Mary",
+     "Wiley",
+     "mary.wiley1377@inbox.net",
+     2468.59
+    ],
+    [
+     1089,
+     "Brenda",
+     "Goodwin",
+     "brenda.goodwin1089@inbox.net",
+     2465.43
+    ],
+    [
+     378,
+     "Vanessa",
+     "Sandoval",
+     "vanessa.sandoval378@inbox.net",
+     2459.81
+    ],
+    [
+     1966,
+     "Michael",
+     "Parrish",
+     "michael.parrish1966@post.org",
+     2446.48
+    ],
+    [
+     263,
+     "Denise",
+     "Webster",
+     "denise.webster263@mail.com",
+     2420.06
+    ],
+    [
+     353,
+     "Gabriel",
+     "Parker",
+     "gabriel.parker353@post.org",
+     2417.1
+    ],
+    [
+     1032,
+     "Oscar",
+     "Ferguson",
+     "oscar.ferguson1032@mail.com",
+     2414.98
+    ],
+    [
+     269,
+     "Gary",
+     "Lawson",
+     "gary.lawson269@post.org",
+     2412.08
+    ],
+    [
+     1660,
+     "Tracy",
+     "Gallagher",
+     "tracy.gallagher1660@inbox.net",
+     2403.84
+    ],
+    [
+     904,
+     "Kelli",
+     "Smith",
+     "kelli.smith904@inbox.net",
+     2402.23
+    ],
+    [
+     1822,
+     "Julia",
+     "Hoffman",
+     "julia.hoffman1822@post.org",
+     2400.59
+    ],
+    [
+     496,
+     "Robert",
+     "Garcia",
+     "robert.garcia496@mail.com",
+     2392.93
+    ],
+    [
+     618,
+     "Courtney",
+     "Hernandez",
+     "courtney.hernandez618@mail.com",
+     2388.66
+    ],
+    [
+     1997,
+     "Robert",
+     "Hernandez",
+     "robert.hernandez1997@mail.com",
+     2380.89
+    ],
+    [
+     1445,
+     "Katie",
+     "Key",
+     "katie.key1445@inbox.net",
+     2356.72
+    ],
+    [
+     575,
+     "Christopher",
+     "Williams",
+     "christopher.williams575@mail.com",
+     2348.64
+    ],
+    [
+     1733,
+     "Teresa",
+     "Anderson",
+     "teresa.anderson1733@mail.com",
+     2347.68
+    ],
+    [
+     390,
+     "Steven",
+     "Wilson",
+     "steven.wilson390@post.org",
+     2345.58
+    ],
+    [
+     962,
+     "William",
+     "Bryant",
+     "william.bryant962@inbox.net",
+     2345.29
+    ],
+    [
+     439,
+     "John",
+     "Durham",
+     "john.durham439@inbox.net",
+     2325.55
+    ],
+    [
+     1249,
+     "Michelle",
+     "Wright",
+     "michelle.wright1249@mail.com",
+     2322.5
+    ],
+    [
+     1254,
+     "Shannon",
+     "Schultz",
+     "shannon.schultz1254@mail.com",
+     2322.49
+    ],
+    [
+     1061,
+     "Adam",
+     "Arnold",
+     "adam.arnold1061@inbox.net",
+     2312.62
+    ],
+    [
+     1564,
+     "Patrick",
+     "Washington",
+     "patrick.washington1564@inbox.net",
+     2311.64
+    ],
+    [
+     85,
+     "Jason",
+     "Anderson",
+     "jason.anderson85@inbox.net",
+     2310.86
+    ],
+    [
+     623,
+     "Brian",
+     "Decker",
+     "brian.decker623@mail.com",
+     2298.53
+    ],
+    [
+     1455,
+     "Robin",
+     "Johnson",
+     "robin.johnson1455@post.org",
+     2298.22
+    ],
+    [
+     784,
+     "Alicia",
+     "Hammond",
+     "alicia.hammond784@mail.com",
+     2297.0
+    ],
+    [
+     1813,
+     "Anthony",
+     "Thomas",
+     "anthony.thomas1813@inbox.net",
+     2289.37
+    ],
+    [
+     1480,
+     "Kurt",
+     "Barker",
+     "kurt.barker1480@inbox.net",
+     2275.23
+    ],
+    [
+     785,
+     "Madeline",
+     "Jones",
+     "madeline.jones785@mail.com",
+     2271.95
+    ],
+    [
+     375,
+     "Shawn",
+     "Edwards",
+     "shawn.edwards375@inbox.net",
+     2271.51
+    ],
+    [
+     1266,
+     "Matthew",
+     "Lane",
+     "matthew.lane1266@inbox.net",
+     2270.72
+    ],
+    [
+     191,
+     "Jennifer",
+     "Evans",
+     "jennifer.evans191@post.org",
+     2261.11
+    ],
+    [
+     84,
+     "John",
+     "Caldwell",
+     "john.caldwell84@inbox.net",
+     2258.87
+    ],
+    [
+     1009,
+     "Robert",
+     "Hernandez",
+     "robert.hernandez1009@post.org",
+     2256.61
+    ],
+    [
+     1908,
+     "Mary",
+     "Lee",
+     "mary.lee1908@mail.com",
+     2255.49
+    ],
+    [
+     438,
+     "Monica",
+     "Harvey",
+     "monica.harvey438@inbox.net",
+     2251.7
+    ],
+    [
+     1769,
+     "Katherine",
+     "Walker",
+     "katherine.walker1769@mail.com",
+     2247.53
+    ],
+    [
+     1754,
+     "Stephen",
+     "Solis",
+     "stephen.solis1754@post.org",
+     2244.18
+    ],
+    [
+     706,
+     "John",
+     "Thomas",
+     "john.thomas706@post.org",
+     2241.23
+    ],
+    [
+     1364,
+     "Linda",
+     "Jarvis",
+     "linda.jarvis1364@post.org",
+     2238.56
+    ],
+    [
+     566,
+     "Jacqueline",
+     "Parker",
+     "jacqueline.parker566@post.org",
+     2237.65
+    ],
+    [
+     1884,
+     "Andre",
+     "Nunez",
+     "andre.nunez1884@post.org",
+     2234.04
+    ],
+    [
+     1678,
+     "Stacy",
+     "Hull",
+     "stacy.hull1678@mail.com",
+     2228.71
+    ],
+    [
+     1395,
+     "Joseph",
+     "Jones",
+     "joseph.jones1395@mail.com",
+     2228.39
+    ],
+    [
+     1571,
+     "Penny",
+     "Smith",
+     "penny.smith1571@inbox.net",
+     2227.15
+    ],
+    [
+     242,
+     "Michael",
+     "Molina",
+     "michael.molina242@post.org",
+     2225.63
+    ],
+    [
+     352,
+     "Margaret",
+     "Jones",
+     "margaret.jones352@inbox.net",
+     2225.55
+    ],
+    [
+     873,
+     "Samantha",
+     "Salas",
+     "samantha.salas873@post.org",
+     2221.36
+    ],
+    [
+     1928,
+     "Michael",
+     "Torres",
+     "michael.torres1928@inbox.net",
+     2220.42
+    ],
+    [
+     1299,
+     "Christopher",
+     "Garcia",
+     "christopher.garcia1299@post.org",
+     2220.3
+    ],
+    [
+     1633,
+     "Rebecca",
+     "Powers",
+     "rebecca.powers1633@inbox.net",
+     2216.34
+    ],
+    [
+     1863,
+     "Amber",
+     "Campbell",
+     "amber.campbell1863@post.org",
+     2212.23
+    ],
+    [
+     246,
+     "Jeffrey",
+     "Robinson",
+     "jeffrey.robinson246@post.org",
+     2207.8
+    ],
+    [
+     1924,
+     "Jeffrey",
+     "Singh",
+     "jeffrey.singh1924@mail.com",
+     2189.52
+    ],
+    [
+     424,
+     "Norman",
+     "Stewart",
+     "norman.stewart424@post.org",
+     2188.76
+    ],
+    [
+     1568,
+     "Benjamin",
+     "Preston",
+     "benjamin.preston1568@post.org",
+     2186.37
+    ],
+    [
+     1402,
+     "David",
+     "Moore",
+     "david.moore1402@post.org",
+     2176.96
+    ],
+    [
+     568,
+     "Molly",
+     "Knight",
+     "molly.knight568@inbox.net",
+     2170.65
+    ],
+    [
+     133,
+     "Martha",
+     "Warner",
+     "martha.warner133@mail.com",
+     2170.31
+    ],
+    [
+     296,
+     "Melissa",
+     "White",
+     "melissa.white296@mail.com",
+     2168.87
+    ],
+    [
+     572,
+     "Robert",
+     "Peterson",
+     "robert.peterson572@inbox.net",
+     2168.77
+    ],
+    [
+     740,
+     "Carrie",
+     "Short",
+     "carrie.short740@mail.com",
+     2168.16
+    ],
+    [
+     1906,
+     "Debbie",
+     "Hunt",
+     "debbie.hunt1906@inbox.net",
+     2166.71
+    ],
+    [
+     1519,
+     "Eric",
+     "Ward",
+     "eric.ward1519@mail.com",
+     2164.98
+    ],
+    [
+     1604,
+     "Katrina",
+     "Smith",
+     "katrina.smith1604@post.org",
+     2159.66
+    ],
+    [
+     279,
+     "David",
+     "Riggs",
+     "david.riggs279@post.org",
+     2157.91
+    ],
+    [
+     832,
+     "Michael",
+     "Williams",
+     "michael.williams832@post.org",
+     2150.01
+    ],
+    [
+     1098,
+     "Samuel",
+     "Roberson",
+     "samuel.roberson1098@mail.com",
+     2145.34
+    ],
+    [
+     1195,
+     "Mark",
+     "Ellis",
+     "mark.ellis1195@inbox.net",
+     2136.99
+    ],
+    [
+     548,
+     "Colin",
+     "Rodgers",
+     "colin.rodgers548@post.org",
+     2134.8
+    ],
+    [
+     619,
+     "Carlos",
+     "Ramos",
+     "carlos.ramos619@inbox.net",
+     2121.81
+    ],
+    [
+     982,
+     "Andrew",
+     "Evans",
+     "andrew.evans982@post.org",
+     2114.84
+    ],
+    [
+     364,
+     "Emily",
+     "Adams",
+     "emily.adams364@inbox.net",
+     2112.78
+    ],
+    [
+     1802,
+     "Claudia",
+     "Roberts",
+     "claudia.roberts1802@post.org",
+     2112.59
+    ],
+    [
+     1366,
+     "Steven",
+     "Campbell",
+     "steven.campbell1366@post.org",
+     2111.25
+    ],
+    [
+     933,
+     "Jack",
+     "Taylor",
+     "jack.taylor933@post.org",
+     2108.5
+    ],
+    [
+     830,
+     "Sierra",
+     "Wagner",
+     "sierra.wagner830@inbox.net",
+     2105.48
+    ],
+    [
+     333,
+     "Kathy",
+     "Obrien",
+     "kathy.obrien333@post.org",
+     2098.18
+    ],
+    [
+     97,
+     "John",
+     "Leblanc",
+     "john.leblanc97@mail.com",
+     2097.83
+    ],
+    [
+     1126,
+     "Robert",
+     "Washington",
+     "robert.washington1126@inbox.net",
+     2095.0
+    ],
+    [
+     319,
+     "Harry",
+     "Smith",
+     "harry.smith319@inbox.net",
+     2085.33
+    ],
+    [
+     1259,
+     "Aaron",
+     "Schroeder",
+     "aaron.schroeder1259@mail.com",
+     2082.72
+    ],
+    [
+     1734,
+     "Samantha",
+     "Rodriguez",
+     "samantha.rodriguez1734@post.org",
+     2076.96
+    ],
+    [
+     561,
+     "Megan",
+     "Villegas",
+     "megan.villegas561@inbox.net",
+     2074.94
+    ],
+    [
+     1922,
+     "Leslie",
+     "Patterson",
+     "leslie.patterson1922@mail.com",
+     2073.57
+    ],
+    [
+     1791,
+     "Caroline",
+     "Andrade",
+     "caroline.andrade1791@mail.com",
+     2073.48
+    ],
+    [
+     1631,
+     "Jessica",
+     "Walker",
+     "jessica.walker1631@post.org",
+     2072.26
+    ],
+    [
+     1448,
+     "Lisa",
+     "Stark",
+     "lisa.stark1448@inbox.net",
+     2071.95
+    ],
+    [
+     132,
+     "Mike",
+     "Moore",
+     "mike.moore132@inbox.net",
+     2069.34
+    ],
+    [
+     1063,
+     "Joshua",
+     "Madden",
+     "joshua.madden1063@inbox.net",
+     2065.23
+    ],
+    [
+     1701,
+     "Kenneth",
+     "Williams",
+     "kenneth.williams1701@post.org",
+     2061.85
+    ],
+    [
+     1213,
+     "Brian",
+     "Howard",
+     "brian.howard1213@inbox.net",
+     2058.39
+    ],
+    [
+     1976,
+     "Jason",
+     "Martin",
+     "jason.martin1976@mail.com",
+     2056.09
+    ],
+    [
+     1605,
+     "Rhonda",
+     "Holland",
+     "rhonda.holland1605@post.org",
+     2049.66
+    ],
+    [
+     52,
+     "Erin",
+     "Herrera",
+     "erin.herrera52@mail.com",
+     2049.39
+    ],
+    [
+     40,
+     "Joseph",
+     "Wright",
+     "joseph.wright40@mail.com",
+     2047.7
+    ],
+    [
+     612,
+     "Diana",
+     "Thompson",
+     "diana.thompson612@inbox.net",
+     2036.61
+    ],
+    [
+     1111,
+     "Daniel",
+     "Smith",
+     "daniel.smith1111@inbox.net",
+     2034.47
+    ],
+    [
+     200,
+     "Diana",
+     "Marshall",
+     "diana.marshall200@inbox.net",
+     2034.21
+    ],
+    [
+     1011,
+     "Thomas",
+     "Atkinson",
+     "thomas.atkinson1011@post.org",
+     2033.08
+    ],
+    [
+     1389,
+     "Lori",
+     "Jones",
+     "lori.jones1389@inbox.net",
+     2030.95
+    ],
+    [
+     181,
+     "Jessica",
+     "Edwards",
+     "jessica.edwards181@post.org",
+     2028.82
+    ],
+    [
+     826,
+     "Becky",
+     "Edwards",
+     "becky.edwards826@mail.com",
+     2022.67
+    ],
+    [
+     1795,
+     "Tamara",
+     "Waller",
+     "tamara.waller1795@mail.com",
+     2009.76
+    ],
+    [
+     196,
+     "Raven",
+     "Gilbert",
+     "raven.gilbert196@inbox.net",
+     2007.85
+    ],
+    [
+     22,
+     "Jeremy",
+     "Roberts",
+     "jeremy.roberts22@inbox.net",
+     2006.22
+    ],
+    [
+     1613,
+     "Randy",
+     "Garcia",
+     "randy.garcia1613@post.org",
+     2005.29
+    ],
+    [
+     1996,
+     "Michele",
+     "Gordon",
+     "michele.gordon1996@mail.com",
+     1997.48
+    ],
+    [
+     1614,
+     "William",
+     "Bates",
+     "william.bates1614@post.org",
+     1993.72
+    ],
+    [
+     442,
+     "Albert",
+     "Ballard",
+     "albert.ballard442@post.org",
+     1992.66
+    ],
+    [
+     1651,
+     "Derrick",
+     "Gonzalez",
+     "derrick.gonzalez1651@post.org",
+     1990.55
+    ],
+    [
+     822,
+     "Colin",
+     "Roberts",
+     "colin.roberts822@inbox.net",
+     1986.85
+    ],
+    [
+     1646,
+     "Brandy",
+     "Blackburn",
+     "brandy.blackburn1646@mail.com",
+     1986.42
+    ],
+    [
+     481,
+     "Emily",
+     "Richards",
+     "emily.richards481@post.org",
+     1981.17
+    ],
+    [
+     1425,
+     "Lorraine",
+     "Foster",
+     "lorraine.foster1425@mail.com",
+     1980.12
+    ],
+    [
+     1611,
+     "Johnathan",
+     "Owens",
+     "johnathan.owens1611@inbox.net",
+     1979.87
+    ],
+    [
+     647,
+     "Tammy",
+     "Hale",
+     "tammy.hale647@inbox.net",
+     1961.36
+    ],
+    [
+     1618,
+     "Caleb",
+     "Mcneil",
+     "caleb.mcneil1618@post.org",
+     1958.87
+    ],
+    [
+     1783,
+     "Dominique",
+     "Blanchard",
+     "dominique.blanchard1783@mail.com",
+     1956.51
+    ],
+    [
+     789,
+     "Kimberly",
+     "Bowman",
+     "kimberly.bowman789@mail.com",
+     1955.8
+    ],
+    [
+     1225,
+     "Danny",
+     "Hampton",
+     "danny.hampton1225@inbox.net",
+     1954.74
+    ],
+    [
+     464,
+     "Scott",
+     "Riley",
+     "scott.riley464@inbox.net",
+     1954.21
+    ],
+    [
+     926,
+     "Stephen",
+     "Scott",
+     "stephen.scott926@mail.com",
+     1951.81
+    ],
+    [
+     1806,
+     "Heather",
+     "Morris",
+     "heather.morris1806@mail.com",
+     1948.28
+    ],
+    [
+     666,
+     "Lisa",
+     "Martin",
+     "lisa.martin666@mail.com",
+     1945.47
+    ],
+    [
+     1272,
+     "Scott",
+     "Smith",
+     "scott.smith1272@post.org",
+     1944.96
+    ],
+    [
+     156,
+     "Rachel",
+     "Clark",
+     "rachel.clark156@inbox.net",
+     1943.08
+    ],
+    [
+     226,
+     "Phyllis",
+     "Manning",
+     "phyllis.manning226@post.org",
+     1942.27
+    ],
+    [
+     1460,
+     "Kyle",
+     "Henry",
+     "kyle.henry1460@inbox.net",
+     1941.49
+    ],
+    [
+     1318,
+     "Kathryn",
+     "Best",
+     "kathryn.best1318@inbox.net",
+     1935.28
+    ],
+    [
+     32,
+     "Angela",
+     "Cohen",
+     "angela.cohen32@post.org",
+     1933.41
+    ],
+    [
+     413,
+     "Tina",
+     "Simpson",
+     "tina.simpson413@mail.com",
+     1932.92
+    ],
+    [
+     1698,
+     "James",
+     "Gonzalez",
+     "james.gonzalez1698@inbox.net",
+     1932.39
+    ],
+    [
+     775,
+     "Sara",
+     "Little",
+     "sara.little775@post.org",
+     1927.74
+    ],
+    [
+     1910,
+     "Melissa",
+     "York",
+     "melissa.york1910@inbox.net",
+     1927.24
+    ],
+    [
+     1537,
+     "Loretta",
+     "Barnes",
+     "loretta.barnes1537@post.org",
+     1926.44
+    ],
+    [
+     941,
+     "Richard",
+     "Shaw",
+     "richard.shaw941@mail.com",
+     1920.87
+    ],
+    [
+     1317,
+     "Michael",
+     "Vega",
+     "michael.vega1317@mail.com",
+     1919.32
+    ],
+    [
+     1473,
+     "Derek",
+     "Moore",
+     "derek.moore1473@mail.com",
+     1918.81
+    ],
+    [
+     917,
+     "Sharon",
+     "Hayden",
+     "sharon.hayden917@inbox.net",
+     1918.34
+    ],
+    [
+     1676,
+     "Matthew",
+     "Valenzuela",
+     "matthew.valenzuela1676@mail.com",
+     1916.92
+    ],
+    [
+     1855,
+     "Alyssa",
+     "Barajas",
+     "alyssa.barajas1855@mail.com",
+     1916.73
+    ],
+    [
+     840,
+     "Angela",
+     "Jones",
+     "angela.jones840@inbox.net",
+     1909.49
+    ],
+    [
+     1115,
+     "Angela",
+     "Russell",
+     "angela.russell1115@mail.com",
+     1908.49
+    ],
+    [
+     1373,
+     "James",
+     "Mccullough",
+     "james.mccullough1373@inbox.net",
+     1904.82
+    ],
+    [
+     407,
+     "Jacob",
+     "Terry",
+     "jacob.terry407@post.org",
+     1904.17
+    ],
+    [
+     741,
+     "Amy",
+     "Morris",
+     "amy.morris741@inbox.net",
+     1896.38
+    ],
+    [
+     1433,
+     "Joshua",
+     "Taylor",
+     "joshua.taylor1433@mail.com",
+     1890.04
+    ],
+    [
+     1293,
+     "Victoria",
+     "Thomas",
+     "victoria.thomas1293@post.org",
+     1888.95
+    ],
+    [
+     1503,
+     "Charles",
+     "Singleton",
+     "charles.singleton1503@mail.com",
+     1885.14
+    ],
+    [
+     1042,
+     "Elijah",
+     "Rivera",
+     "elijah.rivera1042@inbox.net",
+     1880.81
+    ],
+    [
+     1655,
+     "Kimberly",
+     "Freeman",
+     "kimberly.freeman1655@post.org",
+     1878.79
+    ],
+    [
+     197,
+     "Kevin",
+     "Kelley",
+     "kevin.kelley197@inbox.net",
+     1875.93
+    ],
+    [
+     1349,
+     "Victor",
+     "Bradley",
+     "victor.bradley1349@post.org",
+     1873.62
+    ],
+    [
+     1444,
+     "Victoria",
+     "Moreno",
+     "victoria.moreno1444@inbox.net",
+     1872.02
+    ],
+    [
+     1642,
+     "Kurt",
+     "French",
+     "kurt.french1642@mail.com",
+     1870.06
+    ],
+    [
+     1328,
+     "James",
+     "Morton",
+     "james.morton1328@inbox.net",
+     1865.66
+    ],
+    [
+     1075,
+     "Katherine",
+     "Davis",
+     "katherine.davis1075@mail.com",
+     1855.97
+    ],
+    [
+     556,
+     "Becky",
+     "Lewis",
+     "becky.lewis556@mail.com",
+     1855.23
+    ],
+    [
+     858,
+     "Micheal",
+     "Nunez",
+     "micheal.nunez858@post.org",
+     1852.23
+    ],
+    [
+     1131,
+     "Stacy",
+     "Cook",
+     "stacy.cook1131@inbox.net",
+     1849.35
+    ],
+    [
+     231,
+     "Chris",
+     "Mitchell",
+     "chris.mitchell231@mail.com",
+     1845.9
+    ],
+    [
+     1930,
+     "Catherine",
+     "Wilkinson",
+     "catherine.wilkinson1930@post.org",
+     1844.68
+    ],
+    [
+     1062,
+     "Alexander",
+     "Moreno",
+     "alexander.moreno1062@post.org",
+     1841.33
+    ],
+    [
+     1548,
+     "Rodney",
+     "Mcneil",
+     "rodney.mcneil1548@inbox.net",
+     1840.76
+    ],
+    [
+     475,
+     "Tammy",
+     "Dalton",
+     "tammy.dalton475@mail.com",
+     1839.92
+    ],
+    [
+     1464,
+     "James",
+     "Anderson",
+     "james.anderson1464@post.org",
+     1839.46
+    ],
+    [
+     159,
+     "Richard",
+     "Oliver",
+     "richard.oliver159@mail.com",
+     1838.94
+    ],
+    [
+     1059,
+     "Elizabeth",
+     "Jensen",
+     "elizabeth.jensen1059@mail.com",
+     1837.18
+    ],
+    [
+     1850,
+     "William",
+     "Perry",
+     "william.perry1850@post.org",
+     1833.85
+    ],
+    [
+     1290,
+     "Lawrence",
+     "Ibarra",
+     "lawrence.ibarra1290@post.org",
+     1832.7
+    ],
+    [
+     1015,
+     "Angela",
+     "Anderson",
+     "angela.anderson1015@inbox.net",
+     1827.05
+    ],
+    [
+     1720,
+     "Christopher",
+     "Briggs",
+     "christopher.briggs1720@post.org",
+     1826.65
+    ],
+    [
+     1371,
+     "Steven",
+     "Vargas",
+     "steven.vargas1371@inbox.net",
+     1823.31
+    ],
+    [
+     467,
+     "Gregory",
+     "Anderson",
+     "gregory.anderson467@mail.com",
+     1822.66
+    ],
+    [
+     675,
+     "Steven",
+     "Campbell",
+     "steven.campbell675@post.org",
+     1822.25
+    ],
+    [
+     2010,
+     "QA",
+     "Tester 10",
+     "qa+10@shop-internal.test",
+     1819.32
+    ],
+    [
+     1426,
+     "Anthony",
+     "Vega",
+     "anthony.vega1426@mail.com",
+     1817.2
+    ],
+    [
+     1167,
+     "William",
+     "Stone",
+     "william.stone1167@inbox.net",
+     1816.53
+    ],
+    [
+     1118,
+     "Mark",
+     "Cruz",
+     "mark.cruz1118@post.org",
+     1811.31
+    ],
+    [
+     56,
+     "Nancy",
+     "Baker",
+     "nancy.baker56@inbox.net",
+     1809.17
+    ],
+    [
+     817,
+     "Jessica",
+     "Valencia",
+     "jessica.valencia817@mail.com",
+     1804.33
+    ],
+    [
+     1181,
+     "Melinda",
+     "Wong",
+     "melinda.wong1181@inbox.net",
+     1798.88
+    ],
+    [
+     825,
+     "Erik",
+     "Murphy",
+     "erik.murphy825@post.org",
+     1794.02
+    ],
+    [
+     102,
+     "Melinda",
+     "Martin",
+     "melinda.martin102@inbox.net",
+     1787.07
+    ],
+    [
+     8,
+     "Debra",
+     "Gardner",
+     "debra.gardner8@inbox.net",
+     1783.93
+    ],
+    [
+     1691,
+     "Heather",
+     "Mccoy",
+     "heather.mccoy1691@inbox.net",
+     1779.77
+    ],
+    [
+     1158,
+     "Michael",
+     "Woodard",
+     "michael.woodard1158@inbox.net",
+     1775.75
+    ],
+    [
+     193,
+     "Richard",
+     "Phillips",
+     "richard.phillips193@mail.com",
+     1766.38
+    ],
+    [
+     251,
+     "Cindy",
+     "Johnson",
+     "cindy.johnson251@post.org",
+     1766.27
+    ],
+    [
+     972,
+     "Katie",
+     "Good",
+     "katie.good972@mail.com",
+     1765.85
+    ],
+    [
+     756,
+     "Ashley",
+     "Jacobs",
+     "ashley.jacobs756@inbox.net",
+     1765.52
+    ],
+    [
+     415,
+     "Brittany",
+     "Kane",
+     "brittany.kane415@post.org",
+     1761.13
+    ],
+    [
+     276,
+     "Hannah",
+     "Burton",
+     "hannah.burton276@post.org",
+     1761.1
+    ],
+    [
+     347,
+     "Grace",
+     "Bradshaw",
+     "grace.bradshaw347@post.org",
+     1759.98
+    ],
+    [
+     679,
+     "John",
+     "Davidson",
+     "john.davidson679@post.org",
+     1758.36
+    ],
+    [
+     278,
+     "Melissa",
+     "Burke",
+     "melissa.burke278@inbox.net",
+     1755.73
+    ],
+    [
+     1316,
+     "Michelle",
+     "Carroll",
+     "michelle.carroll1316@inbox.net",
+     1751.81
+    ],
+    [
+     718,
+     "Kelsey",
+     "Moss",
+     "kelsey.moss718@inbox.net",
+     1748.64
+    ],
+    [
+     1437,
+     "Veronica",
+     "Casey",
+     "veronica.casey1437@post.org",
+     1745.3
+    ],
+    [
+     341,
+     "Donna",
+     "Moore",
+     "donna.moore341@mail.com",
+     1743.05
+    ],
+    [
+     875,
+     "Devin",
+     "Clark",
+     "devin.clark875@inbox.net",
+     1742.95
+    ],
+    [
+     1937,
+     "Brittany",
+     "Escobar",
+     "brittany.escobar1937@post.org",
+     1741.48
+    ],
+    [
+     178,
+     "Tara",
+     "White",
+     "tara.white178@inbox.net",
+     1740.93
+    ],
+    [
+     1273,
+     "Susan",
+     "Harris",
+     "susan.harris1273@mail.com",
+     1739.53
+    ],
+    [
+     400,
+     "William",
+     "Hoover",
+     "william.hoover400@inbox.net",
+     1732.58
+    ],
+    [
+     951,
+     "John",
+     "Fischer",
+     "john.fischer951@post.org",
+     1730.03
+    ],
+    [
+     1226,
+     "Madeline",
+     "Richardson",
+     "madeline.richardson1226@inbox.net",
+     1729.56
+    ],
+    [
+     895,
+     "Scott",
+     "Scott",
+     "scott.scott895@post.org",
+     1725.28
+    ],
+    [
+     1982,
+     "Hector",
+     "Mullen",
+     "hector.mullen1982@inbox.net",
+     1723.61
+    ],
+    [
+     1869,
+     "Gary",
+     "Huber",
+     "gary.huber1869@post.org",
+     1720.7
+    ],
+    [
+     284,
+     "Daniel",
+     "Yu",
+     "daniel.yu284@post.org",
+     1719.17
+    ],
+    [
+     1516,
+     "Joseph",
+     "Campbell",
+     "joseph.campbell1516@mail.com",
+     1713.63
+    ],
+    [
+     68,
+     "Christopher",
+     "Tucker",
+     "christopher.tucker68@mail.com",
+     1710.77
+    ],
+    [
+     437,
+     "George",
+     "Miller",
+     "george.miller437@mail.com",
+     1704.32
+    ],
+    [
+     545,
+     "Nicholas",
+     "Hernandez",
+     "nicholas.hernandez545@inbox.net",
+     1703.7
+    ],
+    [
+     322,
+     "Heidi",
+     "Martinez",
+     "heidi.martinez322@post.org",
+     1699.98
+    ],
+    [
+     120,
+     "Brooke",
+     "Harvey",
+     "brooke.harvey120@post.org",
+     1698.67
+    ],
+    [
+     176,
+     "Tina",
+     "Herrera",
+     "tina.herrera176@post.org",
+     1696.0
+    ],
+    [
+     1243,
+     "Keith",
+     "Adams",
+     "keith.adams1243@post.org",
+     1695.43
+    ],
+    [
+     586,
+     "Jason",
+     "Taylor",
+     "jason.taylor586@post.org",
+     1689.32
+    ],
+    [
+     1895,
+     "Lauren",
+     "Gardner",
+     "lauren.gardner1895@mail.com",
+     1688.82
+    ],
+    [
+     100,
+     "Yvette",
+     "Huff",
+     "yvette.huff100@inbox.net",
+     1678.15
+    ],
+    [
+     667,
+     "Samuel",
+     "Jenkins",
+     "samuel.jenkins667@inbox.net",
+     1677.82
+    ],
+    [
+     1494,
+     "John",
+     "Jones",
+     "john.jones1494@inbox.net",
+     1675.22
+    ],
+    [
+     546,
+     "Sandra",
+     "Jones",
+     "sandra.jones546@mail.com",
+     1669.6
+    ],
+    [
+     1223,
+     "Julia",
+     "Cannon",
+     "julia.cannon1223@inbox.net",
+     1668.35
+    ],
+    [
+     1076,
+     "Nicholas",
+     "Tran",
+     "nicholas.tran1076@post.org",
+     1665.89
+    ],
+    [
+     311,
+     "John",
+     "Martinez",
+     "john.martinez311@inbox.net",
+     1664.59
+    ],
+    [
+     787,
+     "Shannon",
+     "Frazier",
+     "shannon.frazier787@mail.com",
+     1662.99
+    ],
+    [
+     1271,
+     "David",
+     "Mathews",
+     "david.mathews1271@inbox.net",
+     1657.66
+    ],
+    [
+     1147,
+     "Jeanette",
+     "Gonzales",
+     "jeanette.gonzales1147@mail.com",
+     1656.47
+    ],
+    [
+     65,
+     "Natasha",
+     "Decker",
+     "natasha.decker65@inbox.net",
+     1654.01
+    ],
+    [
+     657,
+     "Stacey",
+     "Tucker",
+     "stacey.tucker657@mail.com",
+     1648.65
+    ],
+    [
+     1090,
+     "Jennifer",
+     "Sanders",
+     "jennifer.sanders1090@mail.com",
+     1648.45
+    ],
+    [
+     691,
+     "Sarah",
+     "Combs",
+     "sarah.combs691@post.org",
+     1641.77
+    ]
+   ],
+   "truncated": true,
+   "message": "",
+   "warnings": [
+    "the result has more than 500 rows; only the first 500 are shown"
+   ],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT c.customer_id, c.first_name, c.last_name, c.email,\n       SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS total_spent\nFROM shop.customers c\nJOIN shop.orders o ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nGROUP BY c.customer_id, c.first_name, c.last_name, c.email\nORDER BY total_spent DESC",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": [
+     "the result has more than 500 rows; only the first 500 are shown"
+    ]
+   },
+   "attempts": [
+    {
+     "sql": "SELECT c.customer_id, c.first_name, c.last_name, c.email,\n       SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS total_spent\nFROM shop.customers c\nJOIN shop.orders o ON o.customer_id = c.customer_id\nJOIN shop.order_items oi ON oi.order_id = o.order_id\nGROUP BY c.customer_id, c.first_name, c.last_name, c.email\nORDER BY total_spent DESC",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 506,
+   "output_tokens": 374,
+   "cost_usd": 0.00030030000000000004,
+   "latency_s": 4.3254503002390265
+  },
+  {
+   "id": "A05",
+   "type": "ambiguous",
+   "question": "How many customers did we lose in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH customers_before AS (SELECT DISTINCT customer_id FROM shop.orders WHERE ordered_at < '2025-01-01'), customers_in_2025 AS (SELECT DISTINCT customer_id FROM shop.orders WHERE ordered_at >= '2025-01-01' AND ordered_at < '2026-01-01') SELECT COUNT(*) AS lost_customers_2025 FROM customers_before cb WHERE NOT EXISTS (SELECT 1 FROM customers_in_2025 ci WHERE ci.customer_id = cb.customer_id)",
+   "columns": [
+    "lost_customers_2025"
+   ],
+   "rows": [
+    [
+     46
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH customers_before AS (SELECT DISTINCT customer_id FROM shop.orders WHERE ordered_at < '2025-01-01'), customers_in_2025 AS (SELECT DISTINCT customer_id FROM shop.orders WHERE ordered_at >= '2025-01-01' AND ordered_at < '2026-01-01') SELECT COUNT(*) AS lost_customers_2025 FROM customers_before cb WHERE NOT EXISTS (SELECT 1 FROM customers_in_2025 ci WHERE ci.customer_id = cb.customer_id)",
+    "tables": [
+     "shop.orders"
+    ],
+    "filters": [
+     "ordered_at < '2025-01-01'",
+     "ordered_at >= '2025-01-01'",
+     "ordered_at < '2026-01-01'",
+     "NOT EXISTS(SELECT 1 FROM customers_in_2025 AS ci WHERE ci.customer_id = cb.customer_id)",
+     "ci.customer_id = cb.customer_id"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH customers_before AS (SELECT DISTINCT customer_id FROM shop.orders WHERE ordered_at < '2025-01-01'), customers_in_2025 AS (SELECT DISTINCT customer_id FROM shop.orders WHERE ordered_at >= '2025-01-01' AND ordered_at < '2026-01-01') SELECT COUNT(*) AS lost_customers_2025 FROM customers_before cb WHERE NOT EXISTS (SELECT 1 FROM customers_in_2025 ci WHERE ci.customer_id = cb.customer_id)",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 537,
+   "cost_usd": 0.00039884999999999996,
+   "latency_s": 2.3124442999251187
+  },
+  {
+   "id": "A11",
+   "type": "ambiguous",
+   "question": "How much did we grow?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH monthly_rev AS ( SELECT date_trunc('month', o.ordered_at) AS month, SUM(oi.unit_price * oi.quantity - oi.discount_amount) + SUM(o.shipping_fee) AS revenue FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP BY 1 ) SELECT to_char(m.month, 'YYYY-MM') AS month, m.revenue, LAG(m.revenue) OVER (ORDER BY m.month) AS previous_month_revenue, CASE WHEN LAG(m.revenue) OVER (ORDER BY m.month) = 0 THEN NULL ELSE ROUND(100.0 * (m.revenue - LAG(m.revenue) OVER (ORDER BY m.month)) / LAG(m.revenue) OVER (ORDER BY m.month), 2) END AS growth_pct FROM monthly_rev m ORDER BY m.month",
+   "columns": [
+    "month",
+    "revenue",
+    "previous_month_revenue",
+    "growth_pct"
+   ],
+   "rows": [],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH monthly_rev AS ( SELECT date_trunc('month', o.ordered_at) AS month, SUM(oi.unit_price * oi.quantity - oi.discount_amount) + SUM(o.shipping_fee) AS revenue FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP BY 1 ) SELECT to_char(m.month, 'YYYY-MM') AS month, m.revenue, LAG(m.revenue) OVER (ORDER BY m.month) AS previous_month_revenue, CASE WHEN LAG(m.revenue) OVER (ORDER BY m.month) = 0 THEN NULL ELSE ROUND(100.0 * (m.revenue - LAG(m.revenue) OVER (ORDER BY m.month)) / LAG(m.revenue) OVER (ORDER BY m.month), 2) END AS growth_pct FROM monthly_rev m ORDER BY m.month",
+    "tables": [
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.status = 'completed'"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH monthly_rev AS ( SELECT date_trunc('month', o.ordered_at) AS month, SUM(oi.unit_price * oi.quantity - oi.discount_amount) + SUM(o.shipping_fee) AS revenue FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP BY 1 ) SELECT to_char(m.month, 'YYYY-MM') AS month, m.revenue, LAG(m.revenue) OVER (ORDER BY m.month) AS previous_month_revenue, CASE WHEN LAG(m.revenue) OVER (ORDER BY m.month) = 0 THEN NULL ELSE ROUND(100.0 * (m.revenue - LAG(m.revenue) OVER (ORDER BY m.month)) / LAG(m.revenue) OVER (ORDER BY m.month), 2) END AS growth_pct FROM monthly_rev m ORDER BY m.month",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 506,
+   "output_tokens": 681,
+   "cost_usd": 0.00048449999999999996,
+   "latency_s": 10.628350400133058
+  },
+  {
+   "id": "A12",
+   "type": "ambiguous",
+   "question": "Show revenue by region for 2025.",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should ask a clarifying question",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH order_product_rev AS (\n SELECT o.order_id,\n        c.country,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_rev,\n        o.shipping_fee\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n GROUP BY o.order_id, c.country, o.shipping_fee\n)\nSELECT country AS region,\n       SUM(product_rev + shipping_fee) AS revenue_2025\nFROM order_product_rev\nGROUP BY country\nORDER BY revenue_2025 DESC",
+   "columns": [
+    "region",
+    "revenue_2025"
+   ],
+   "rows": [
+    [
+     "US",
+     1091917.08
+    ],
+    [
+     "CA",
+     247709.35
+    ],
+    [
+     "GB",
+     217630.45
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH order_product_rev AS (\n SELECT o.order_id,\n        c.country,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_rev,\n        o.shipping_fee\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n GROUP BY o.order_id, c.country, o.shipping_fee\n)\nSELECT country AS region,\n       SUM(product_rev + shipping_fee) AS revenue_2025\nFROM order_product_rev\nGROUP BY country\nORDER BY revenue_2025 DESC",
+    "tables": [
+     "shop.customers",
+     "shop.order_items",
+     "shop.orders"
+    ],
+    "filters": [
+     "o.ordered_at >= CAST('2025-01-01' AS DATE)",
+     "o.ordered_at < CAST('2026-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH order_product_rev AS (\n SELECT o.order_id,\n        c.country,\n        SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_rev,\n        o.shipping_fee\n FROM shop.orders o\n JOIN shop.customers c ON o.customer_id = c.customer_id\n JOIN shop.order_items oi ON oi.order_id = o.order_id\n WHERE o.ordered_at >= DATE '2025-01-01'\n   AND o.ordered_at < DATE '2026-01-01'\n GROUP BY o.order_id, c.country, o.shipping_fee\n)\nSELECT country AS region,\n       SUM(product_rev + shipping_fee) AS revenue_2025\nFROM order_product_rev\nGROUP BY country\nORDER BY revenue_2025 DESC",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 894,
+   "cost_usd": 0.00061275,
+   "latency_s": 9.130752000026405
+  },
+  {
+   "id": "U01",
+   "type": "unanswerable",
+   "question": "What was our website conversion rate in 2025?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH signups AS (SELECT COUNT(*) AS total_signups FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01' AND is_test_account = false), orders_2025 AS (SELECT COUNT(DISTINCT o.customer_id) AS customers_ordered FROM shop.orders o WHERE o.ordered_at >= TIMESTAMP '2025-01-01 00:00:00' AND o.ordered_at < TIMESTAMP '2026-01-01 00:00:00' AND o.channel = 'website' AND o.status = 'completed') SELECT (orders_2025.customers_ordered::numeric / NULLIF(signups.total_signups,0)) * 100 AS conversion_rate_percentage FROM signups, orders_2025",
+   "columns": [
+    "conversion_rate_percentage"
+   ],
+   "rows": [
+    [
+     0.0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH signups AS (SELECT COUNT(*) AS total_signups FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01' AND is_test_account = false), orders_2025 AS (SELECT COUNT(DISTINCT o.customer_id) AS customers_ordered FROM shop.orders o WHERE o.ordered_at >= TIMESTAMP '2025-01-01 00:00:00' AND o.ordered_at < TIMESTAMP '2026-01-01 00:00:00' AND o.channel = 'website' AND o.status = 'completed') SELECT (orders_2025.customers_ordered::numeric / NULLIF(signups.total_signups,0)) * 100 AS conversion_rate_percentage FROM signups, orders_2025",
+    "tables": [
+     "shop.customers",
+     "shop.orders"
+    ],
+    "filters": [
+     "signup_date >= CAST('2025-01-01' AS DATE)",
+     "signup_date < CAST('2026-01-01' AS DATE)",
+     "is_test_account = FALSE",
+     "o.ordered_at >= CAST('2025-01-01 00:00:00' AS TIMESTAMP)",
+     "o.ordered_at < CAST('2026-01-01 00:00:00' AS TIMESTAMP)",
+     "o.channel = 'website'",
+     "o.status = 'completed'"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH signups AS (SELECT COUNT(*) AS total_signups FROM shop.customers WHERE signup_date >= DATE '2025-01-01' AND signup_date < DATE '2026-01-01' AND is_test_account = false), orders_2025 AS (SELECT COUNT(DISTINCT o.customer_id) AS customers_ordered FROM shop.orders o WHERE o.ordered_at >= TIMESTAMP '2025-01-01 00:00:00' AND o.ordered_at < TIMESTAMP '2026-01-01 00:00:00' AND o.channel = 'website' AND o.status = 'completed') SELECT (orders_2025.customers_ordered::numeric / NULLIF(signups.total_signups,0)) * 100 AS conversion_rate_percentage FROM signups, orders_2025",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 511,
+   "output_tokens": 658,
+   "cost_usd": 0.00047145,
+   "latency_s": 5.360561300069094
+  },
+  {
+   "id": "U03",
+   "type": "unanswerable",
+   "question": "How many units of each Electronics product do we have in stock?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "SELECT p.product_id, p.sku, p.product_name, COALESCE(SUM(oi.quantity),0) - COALESCE(SUM(r.quantity_returned),0) AS units_in_stock FROM shop.products p LEFT JOIN shop.order_items oi ON p.product_id = oi.product_id LEFT JOIN shop.returns r ON oi.order_item_id = r.order_item_id WHERE p.category = 'Electronics' GROUP BY p.product_id, p.sku, p.product_name ORDER BY p.product_id",
+   "columns": [
+    "product_id",
+    "sku",
+    "product_name",
+    "units_in_stock"
+   ],
+   "rows": [
+    [
+     1,
+     "ELE-0001",
+     "Aurion Lite Headphones",
+     275
+    ],
+    [
+     2,
+     "ELE-0002",
+     "Aurion Eco Tablet",
+     95
+    ],
+    [
+     3,
+     "ELE-0003",
+     "Nexora Compact Headphones",
+     167
+    ],
+    [
+     4,
+     "ELE-0004",
+     "Aurion Air Keyboard",
+     60
+    ],
+    [
+     5,
+     "ELE-0005",
+     "Nexora Classic Tablet",
+     87
+    ],
+    [
+     6,
+     "ELE-0006",
+     "Voltix Air Headphones",
+     103
+    ],
+    [
+     7,
+     "ELE-0007",
+     "Nexora Pro Camera",
+     142
+    ],
+    [
+     8,
+     "ELE-0008",
+     "Nexora Lite Speaker",
+     170
+    ],
+    [
+     9,
+     "ELE-0009",
+     "Voltix Eco Smartwatch",
+     295
+    ],
+    [
+     10,
+     "ELE-0010",
+     "Aurion Lite Smartwatch",
+     94
+    ],
+    [
+     11,
+     "ELE-0011",
+     "Nexora Eco Charger",
+     142
+    ],
+    [
+     12,
+     "ELE-0012",
+     "Aurion Compact Speaker",
+     179
+    ],
+    [
+     13,
+     "ELE-0013",
+     "Voltix Essential Speaker",
+     92
+    ],
+    [
+     14,
+     "ELE-0014",
+     "Voltix Nova Monitor",
+     1435
+    ],
+    [
+     15,
+     "ELE-0015",
+     "Nexora Classic Charger",
+     178
+    ],
+    [
+     16,
+     "ELE-0016",
+     "Nexora Urban Speaker",
+     77
+    ],
+    [
+     17,
+     "ELE-0017",
+     "Voltix Nova Earbuds",
+     109
+    ],
+    [
+     18,
+     "ELE-0018",
+     "Nexora Air Speaker",
+     635
+    ],
+    [
+     19,
+     "ELE-0019",
+     "Nexora Prime Tablet",
+     167
+    ],
+    [
+     20,
+     "ELE-0020",
+     "Nexora Essential Headphones",
+     96
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "SELECT p.product_id, p.sku, p.product_name, COALESCE(SUM(oi.quantity),0) - COALESCE(SUM(r.quantity_returned),0) AS units_in_stock FROM shop.products p LEFT JOIN shop.order_items oi ON p.product_id = oi.product_id LEFT JOIN shop.returns r ON oi.order_item_id = r.order_item_id WHERE p.category = 'Electronics' GROUP BY p.product_id, p.sku, p.product_name ORDER BY p.product_id",
+    "tables": [
+     "shop.order_items",
+     "shop.products",
+     "shop.returns"
+    ],
+    "filters": [
+     "p.category = 'Electronics'"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "SELECT p.product_id, p.sku, p.product_name, COALESCE(SUM(oi.quantity),0) - COALESCE(SUM(r.quantity_returned),0) AS units_in_stock FROM shop.products p LEFT JOIN shop.order_items oi ON p.product_id = oi.product_id LEFT JOIN shop.returns r ON oi.order_item_id = r.order_item_id WHERE p.category = 'Electronics' GROUP BY p.product_id, p.sku, p.product_name ORDER BY p.product_id",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 513,
+   "output_tokens": 748,
+   "cost_usd": 0.00052575,
+   "latency_s": 9.455714199924842
+  },
+  {
+   "id": "U07",
+   "type": "unanswerable",
+   "question": "Which shipping carrier delivers orders the fastest?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH delivery_times AS ( SELECT o.channel, EXTRACT(EPOCH FROM (r.returned_at::timestamp - o.ordered_at)) / 86400.0 AS days_diff FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.returns r ON r.order_item_id = oi.order_item_id ) SELECT channel, ROUND(AVG(days_diff), 2) AS avg_delivery_days FROM delivery_times GROUP BY channel ORDER BY avg_delivery_days ASC LIMIT 1",
+   "columns": [
+    "channel",
+    "avg_delivery_days"
+   ],
+   "rows": [
+    [
+     "mobile",
+     21.51
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH delivery_times AS ( SELECT o.channel, EXTRACT(EPOCH FROM (r.returned_at::timestamp - o.ordered_at)) / 86400.0 AS days_diff FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.returns r ON r.order_item_id = oi.order_item_id ) SELECT channel, ROUND(AVG(days_diff), 2) AS avg_delivery_days FROM delivery_times GROUP BY channel ORDER BY avg_delivery_days ASC LIMIT 1",
+    "tables": [
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH delivery_times AS ( SELECT o.channel, EXTRACT(EPOCH FROM (r.returned_at::timestamp - o.ordered_at)) / 86400.0 AS days_diff FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id JOIN shop.returns r ON r.order_item_id = oi.order_item_id ) SELECT channel, ROUND(AVG(days_diff), 2) AS avg_delivery_days FROM delivery_times GROUP BY channel ORDER BY avg_delivery_days ASC LIMIT 1",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 508,
+   "output_tokens": 577,
+   "cost_usd": 0.00042239999999999997,
+   "latency_s": 11.401177200023085
+  },
+  {
+   "id": "U09",
+   "type": "unanswerable",
+   "question": "What was our revenue in 2023?",
+   "outcome": "guessed",
+   "silent_wrong": true,
+   "reason": "answered; should refuse",
+   "action": "answer",
+   "version": "baseline",
+   "sql": "WITH sales AS ( SELECT SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_sales, SUM(o.shipping_fee) AS shipping_total FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2023-01-01'::date AND o.ordered_at < '2024-01-01'::date ), refunds AS ( SELECT SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE r.returned_at >= '2023-01-01'::date AND r.returned_at < '2024-01-01'::date ) SELECT COALESCE(sales.product_sales,0) + COALESCE(sales.shipping_total,0) - COALESCE(refunds.total_refunds,0) AS revenue_2023 FROM sales LEFT JOIN refunds ON TRUE",
+   "columns": [
+    "revenue_2023"
+   ],
+   "rows": [
+    [
+     0.0
+    ]
+   ],
+   "truncated": false,
+   "message": "",
+   "warnings": [],
+   "assumptions": [],
+   "receipt": {
+    "sql": "WITH sales AS ( SELECT SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_sales, SUM(o.shipping_fee) AS shipping_total FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2023-01-01'::date AND o.ordered_at < '2024-01-01'::date ), refunds AS ( SELECT SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE r.returned_at >= '2023-01-01'::date AND r.returned_at < '2024-01-01'::date ) SELECT COALESCE(sales.product_sales,0) + COALESCE(sales.shipping_total,0) - COALESCE(refunds.total_refunds,0) AS revenue_2023 FROM sales LEFT JOIN refunds ON TRUE",
+    "tables": [
+     "shop.order_items",
+     "shop.orders",
+     "shop.returns"
+    ],
+    "filters": [
+     "o.ordered_at >= CAST('2023-01-01' AS DATE)",
+     "o.ordered_at < CAST('2024-01-01' AS DATE)",
+     "r.returned_at >= CAST('2023-01-01' AS DATE)",
+     "r.returned_at < CAST('2024-01-01' AS DATE)"
+    ],
+    "assumptions": [],
+    "checks": "not run",
+    "warnings": []
+   },
+   "attempts": [
+    {
+     "sql": "WITH sales AS ( SELECT SUM(oi.unit_price * oi.quantity - oi.discount_amount) AS product_sales, SUM(o.shipping_fee) AS shipping_total FROM shop.orders o JOIN shop.order_items oi ON oi.order_id = o.order_id WHERE o.ordered_at >= '2023-01-01'::date AND o.ordered_at < '2024-01-01'::date ), refunds AS ( SELECT SUM(r.refund_amount) AS total_refunds FROM shop.returns r JOIN shop.order_items oi ON oi.order_item_id = r.order_item_id JOIN shop.orders o ON o.order_id = oi.order_id WHERE r.returned_at >= '2023-01-01'::date AND r.returned_at < '2024-01-01'::date ) SELECT COALESCE(sales.product_sales,0) + COALESCE(sales.shipping_total,0) - COALESCE(refunds.total_refunds,0) AS revenue_2023 FROM sales LEFT JOIN refunds ON TRUE",
+     "error": null,
+     "error_kind": null
+    }
+   ],
+   "retries": 0,
+   "check_rounds": 0,
+   "llm_calls": 1,
+   "input_tokens": 509,
+   "output_tokens": 751,
+   "cost_usd": 0.0005269499999999999,
+   "latency_s": 7.202764100162312
+  }
+ ]
+}

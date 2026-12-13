@@ -24,3 +24,6 @@ results/*.partial.jsonl
 
 # local Claude Code settings
 .claude/
+.env.deploy
+results/*.log
+supabase/.temp/

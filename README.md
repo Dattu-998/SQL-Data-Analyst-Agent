@@ -48,13 +48,14 @@ Model `openai/gpt-oss-120b` on Groq, temperature 0. Dev split, 40 questions (24 
 
 | Metric | baseline | glossary | ambiguity | checks |
 |---|---|---|---|---|
-| **Silent wrong rate** | **90.0%** (36/40) | **45.0%** (18/40) | **7.5%** (3/40) | **7.5%** (3/40) |
+| **Silent wrong rate** | **90.0%** (36/40) | **45.0%** (18/40) | **5.0%** (2/40) | **7.5%** (3/40) |
 | Result accuracy (clear) | 16.7% (4/24) | 91.7% (22/24) | 100.0% (24/24) | 100.0% (24/24) |
-| Correct ask or refuse | 0.0% (0/16) | 0.0% (0/16) | 81.2% (13/16) | 81.2% (13/16) |
+| Correct ask or refuse | 0.0% (0/16) | 0.0% (0/16) | 87.5% (14/16) | 81.2% (13/16) |
 | Unnecessary ask rate | 0.0% (0/24) | 0.0% (0/24) | 0.0% (0/24) | 0.0% (0/24) |
+| Answers with a warning | 0 | 0 | 0 | 1 |
 | Retries after a failed query | 0 | 1 | 0 | 0 |
-| Avg tokens per question (in / out) | 512 / 517 | 1,665 / 644 | 1,964 / 474 | 1,964 / 464 |
-| Avg latency per question | 6.0 s | 11.4 s | 11.6 s | 7.7 s |
+| Avg tokens per question (in / out) | 512 / 517 | 1,665 / 644 | 2,060 / 489 | 2,119 / 501 |
+| Avg latency per question | 6.0 s | 11.4 s | 10.7 s | 9.9 s |
 
 What the numbers say:
 
@@ -62,35 +63,62 @@ What the numbers say:
   wrong answers were nearly all plausible SQL with the wrong business rules: test accounts
   included, cancelled orders counted, today's list price instead of the price paid
   ([docs/baseline_review.md](docs/baseline_review.md)).
-- **Letting the model ask or refuse removes most of the rest** (45% → 7.5%), with no unnecessary
-  questions on the 24 clear ones.
-- **The result checks did not change the dev score**: by the time they run, the glossary has
-  already fixed the queries they would catch. Run on the baseline's answers they flag fan-out
-  and date errors in C13, C16, C24, C25 and C35, and they raise no false alarm on any of the 36
-  gold queries (`tests/test_checks.py`). They are a net for the cases the prompt misses.
+- **Letting the model ask or refuse removes most of the rest** (45% → 5–7.5%), with no
+  unnecessary questions on the 24 clear ones.
+- **The result checks did not lower the dev score.** By the time they run, the glossary has
+  already fixed the queries they would catch. Run on the baseline's answers they flag fan-out and
+  date errors in C13, C16, C24, C25 and C35, with no false alarm on any of the 36 gold queries
+  (`tests/test_checks.py`). In the live run they raised one false alarm: C36 was answered
+  correctly, but a CTE that repeats orders (deduplicated later in the query) was flagged, survived
+  the repair round, and came back with a warning. The ambiguity/checks gap (2 vs 3 silent wrongs)
+  is one question, A07, answered differently in two runs of the same prompt: noise, not an effect
+  of the checks.
 
 ### What still fails
 
-All three remaining silent wrongs (ambiguity and checks versions) have one cause: **an ambiguous
-question answered with a guess** instead of a clarifying question.
+Every remaining silent wrong has one cause: **an ambiguous question answered with a guess**
+instead of a clarifying question.
 
 | Question | Why it is ambiguous | What the agent did |
 |---|---|---|
-| A04 What was our average order size in 2025? | money or units | assumed revenue per order |
-| A07 What was revenue last month? | December, November or last 30 days | assumed November |
-| A09 How many returns did we have in 2025? | return records or units returned | counted records |
+| A04 What was our average order size in 2025? | money or units | assumed revenue per order (both versions) |
+| A09 How many returns did we have in 2025? | return records or units returned | counted return records (both versions) |
+| A07 What was revenue last month? | December, November or last 30 days | asked in ambiguity; assumed November in checks |
 
 In each case the model wrote its choice down as an "assumption", so the receipt shows the guess,
-but the score counts it as silent. The decision rules now say: if an assumption picks between
-readings that give different numbers, ask instead. That change is being re-scored on dev
-(earlier results kept in `results/before_fix/`), and the held-out split is scored once after
-it, with code and prompts frozen.
+but the score counts it as silent. After the first dev runs (kept in `results/before_fix/`) the
+decision rules gained one general test: if an assumption picks between readings that give
+different numbers, ask instead. On the rerun it fixed A07 in one version and broke nothing
+(clear accuracy and unnecessary asks unchanged), a gain within run-to-run noise. Tuning further on
+these 40 questions would only fit them, so code and prompts were frozen there (git tag
+`frozen-holdout`) and the held-out split was scored once.
 
 ### Held-out
 
-20 questions, never used while building. *Pending: scored once after the dev rerun.*
+20 questions (12 clear, 4 ambiguous, 4 unanswerable) never used while building, scored once with
+the frozen code and prompts (tag `frozen-holdout`). Source: `results/comparison_holdout.md`.
 
-## Try it
+| Metric | baseline | glossary | ambiguity | checks |
+|---|---|---|---|---|
+| **Silent wrong rate** | **85.0%** (17/20) | **35.0%** (7/20) | **10.0%** (2/20) | **0.0%** (0/20) |
+| Result accuracy (clear) | 16.7% (2/12) | 100.0% (12/12) | 91.7% (11/12) | 100.0% (12/12) |
+| Correct ask or refuse | 0.0% (0/8) | 0.0% (0/8) | 87.5% (7/8) | 100.0% (8/8) |
+| Unnecessary ask rate | 0.0% (0/12) | 0.0% (0/12) | 0.0% (0/12) | 0.0% (0/12) |
+
+The held-out set confirms the dev pattern: the glossary fixes the clear questions, and letting the
+model ask or refuse fixes most of the rest, with no unnecessary questions. The gap between the
+ambiguity and checks versions (2 vs 0) is **not** evidence for the result checks: they made no
+repair round and raised no warning on held-out. The two questions (C19 answered wrongly, A12
+"revenue by region" answered with a guess) simply came out differently in separate runs. On 20
+questions one question is 5 points; read the last two columns as equal.
+
+## Live demo
+
+Web app on Vercel, API on Render, data in Supabase: see [docs/deploy.md](docs/deploy.md).
+The API sleeps after 15 minutes idle on the free plan, so the first question can take about a
+minute. Each address can ask 20 questions an hour.
+
+## Try it locally
 
 The web app (FastAPI serves the API and the page):
 

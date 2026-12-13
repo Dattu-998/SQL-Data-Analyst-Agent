@@ -10,17 +10,25 @@ GET  /health
 GET  /api/schema        tables, columns and row counts (what can be asked about)
 GET  /api/results       saved scoring runs for the four versions (?split=dev|holdout)
 GET  /api/glossary      the business glossary (markdown)
+GET  /config.js         where the web app finds this API (same origin here; web/config.js on Vercel)
 GET  /                  the web app (web/)
+
+Hosting settings (env): CORS_ORIGINS lets a frontend on another origin call the API;
+ASK_LIMIT_PER_HOUR caps POST /ask per client IP, so a public demo cannot spend the LLM quota.
 """
 
 from __future__ import annotations
 
 import json
+import threading
+import time
+from collections import defaultdict, deque
 from functools import lru_cache
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
-from fastapi.responses import PlainTextResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -83,6 +91,47 @@ app = FastAPI(title="SQL Data Analyst Agent", version="1.0",
                           "ambiguous, and refuses when the data cannot answer it.")
 
 
+_origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
+if _origins:
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
+                       allow_headers=["Content-Type"])
+
+
+class RateLimiter:
+    """Sliding one-hour window per client IP, in memory (one process, resets on restart)."""
+
+    def __init__(self) -> None:
+        self.hits: dict[str, deque[float]] = defaultdict(deque)
+        self.lock = threading.Lock()
+
+    def allow(self, key: str, limit: int, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            q = self.hits[key]
+            while q and now - q[0] >= 3600:
+                q.popleft()
+            if len(q) >= limit:
+                return False
+            q.append(now)
+            return True
+
+
+limiter = RateLimiter()
+
+
+def client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+def rate_limit(request: Request) -> None:
+    limit = get_settings().ask_limit_per_hour
+    if limit > 0 and not limiter.allow(client_ip(request), limit):
+        raise HTTPException(status_code=429,
+                            detail=f"This demo allows {limit} questions an hour from one address. "
+                                   "Please try again later.")
+
+
 @lru_cache
 def get_llm() -> LLM:
     s = get_settings()
@@ -102,7 +151,8 @@ def health() -> dict:
 
 
 @app.post("/ask", response_model=AskResponse)
-def ask(req: AskRequest, llm: LLM = Depends(llm_dependency)) -> AskResponse:
+def ask(req: AskRequest, _: None = Depends(rate_limit),
+        llm: LLM = Depends(llm_dependency)) -> AskResponse:
     agent = Agent(llm, version=req.version)
     try:
         result = agent.run(req.question, req.clarification.model_dump() if req.clarification else None)
@@ -156,6 +206,12 @@ def api_glossary() -> str:
     from .agent import glossary_text
 
     return glossary_text()
+
+
+@app.get("/config.js", include_in_schema=False)
+def web_config() -> Response:
+    # Served with the page from this API, so the page calls the same origin.
+    return Response('window.API_BASE = "";\n', media_type="application/javascript")
 
 
 if WEB_DIR.exists():
