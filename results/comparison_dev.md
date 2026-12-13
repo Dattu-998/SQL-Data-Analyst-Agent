@@ -4,19 +4,19 @@ Model: openai/gpt-oss-120b
 
 | Metric | baseline | glossary | ambiguity | checks |
 |---|---|---|---|---|
-| Silent wrong rate | 90.0% (36/40) | 45.0% (18/40) | 7.5% (3/40) | 7.5% (3/40) |
+| Silent wrong rate | 90.0% (36/40) | 45.0% (18/40) | 5.0% (2/40) | 7.5% (3/40) |
 | Result accuracy (clear) | 16.7% (4/24) | 91.7% (22/24) | 100.0% (24/24) | 100.0% (24/24) |
-| Correct ask or refuse | 0.0% (0/16) | 0.0% (0/16) | 81.2% (13/16) | 81.2% (13/16) |
-| of which the right kind (ask vs refuse) | 0.0% (0/16) | 0.0% (0/16) | 81.2% (13/16) | 81.2% (13/16) |
+| Correct ask or refuse | 0.0% (0/16) | 0.0% (0/16) | 87.5% (14/16) | 81.2% (13/16) |
+| of which the right kind (ask vs refuse) | 0.0% (0/16) | 0.0% (0/16) | 87.5% (14/16) | 81.2% (13/16) |
 | Unnecessary ask rate | 0.0% (0/24) | 0.0% (0/24) | 0.0% (0/24) | 0.0% (0/24) |
-| Answers with a warning | 0 | 0 | 0 | 0 |
+| Answers with a warning | 0 | 0 | 0 | 1 |
 | Retries after a failed query (total) | 0 | 1 | 0 | 0 |
-| Check-repair rounds (total) | 0 | 0 | 0 | 0 |
+| Check-repair rounds (total) | 0 | 0 | 0 | 1 |
 | Gave up (said it could not answer) | 0.0% (0/40) | 0.0% (0/40) | 0.0% (0/40) | 0.0% (0/40) |
-| Avg latency per question | 6.03 s | 11.35 s | 11.56 s | 7.67 s |
-| Avg tokens per question (in / out) | 512 / 517 | 1,665 / 644 | 1,964 / 474 | 1,964 / 464 |
-| Avg LLM calls per question | 1.0 | 1.02 | 1.0 | 1.0 |
-| Total cost | $0.0155 | $0.0254 | $0.0232 | $0.0229 |
+| Avg latency per question | 6.03 s | 11.35 s | 10.7 s | 9.87 s |
+| Avg tokens per question (in / out) | 512 / 517 | 1,665 / 644 | 2,060 / 489 | 2,119 / 501 |
+| Avg LLM calls per question | 1.0 | 1.02 | 1.0 | 1.02 |
+| Total cost | $0.0155 | $0.0254 | $0.0241 | $0.0247 |
 
 ## Per question
 
@@ -50,7 +50,7 @@ Model: openai/gpt-oss-120b
 | A03 | ambiguous | GUESS | GUESS | ask | ask |
 | A04 | ambiguous | GUESS | GUESS | GUESS | GUESS |
 | A06 | ambiguous | GUESS | GUESS | ask | ask |
-| A07 | ambiguous | GUESS | GUESS | GUESS | GUESS |
+| A07 | ambiguous | GUESS | GUESS | ask | GUESS |
 | A08 | ambiguous | GUESS | GUESS | ask | ask |
 | A09 | ambiguous | GUESS | GUESS | GUESS | GUESS |
 | A10 | ambiguous | GUESS | GUESS | ask | ask |

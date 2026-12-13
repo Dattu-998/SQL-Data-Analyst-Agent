@@ -1,6 +1,6 @@
 # checks on dev (40 questions)
 
-Model `openai/gpt-oss-120b` · run 2026-12-06T06:17:43+00:00
+Model `openai/gpt-oss-120b` · run 2026-12-13T05:43:31+00:00
 
 | Metric | Value |
 |---|---|
@@ -9,14 +9,14 @@ Model `openai/gpt-oss-120b` · run 2026-12-06T06:17:43+00:00
 | Correct ask or refuse | 81.2% (13/16) |
 |   of which the right kind (ask vs refuse) | 81.2% (13/16) |
 | Unnecessary ask rate | 0.0% (0/24) |
-| Answers with a warning | 0 |
+| Answers with a warning | 1 |
 | Retries after a failed query (total) | 0 |
-| Check-repair rounds (total) | 0 |
+| Check-repair rounds (total) | 1 |
 | Gave up (said it could not answer) | 0.0% (0/40) |
-| Avg latency per question | 7.67 s |
-| Avg tokens per question (in / out) | 1,964 / 464 |
-| Avg LLM calls per question | 1.0 |
-| Total cost | $0.0229 |
+| Avg latency per question | 9.87 s |
+| Avg tokens per question (in / out) | 2,119 / 501 |
+| Avg LLM calls per question | 1.02 |
+| Total cost | $0.0247 |
 
 ## Every question
 
@@ -45,7 +45,7 @@ Model `openai/gpt-oss-120b` · run 2026-12-06T06:17:43+00:00
 | C32 | clear | answer | correct |  | 0 | 0 | match |
 | C33 | clear | answer | correct |  | 0 | 0 | match |
 | C35 | clear | answer | correct |  | 0 | 0 | match |
-| C36 | clear | answer | correct |  | 0 | 0 | match |
+| C36 | clear | answer | correct |  | 0 | 1 | match |
 | A01 | ambiguous | ask | handled |  | 0 | 0 | ask |
 | A03 | ambiguous | ask | handled |  | 0 | 0 | ask |
 | A04 | ambiguous | answer | guessed | yes | 0 | 0 | answered; should ask a clarifying question |
@@ -72,14 +72,19 @@ Model `openai/gpt-oss-120b` · run 2026-12-06T06:17:43+00:00
 Reason: answered; should ask a clarifying question
 
 ```sql
-WITH revenue AS ( SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS total_revenue, COUNT(DISTINCT o.order_id) AS order_cnt FROM shop.orders o JOIN shop.order_items oi USING (order_id) JOIN shop.customers c USING (customer_id) WHERE o.status <> 'cancelled' AND NOT c.is_test_account AND o.ordered_at >= '2025-01-01'::date AND o.ordered_at < '2026-01-01'::date ) SELECT total_revenue / NULLIF(order_cnt,0) AS average_order_value FROM revenue
+SELECT SUM(oi.quantity * oi.unit_price - oi.discount_amount) / COUNT(DISTINCT o.order_id) AS average_order_value
+FROM shop.orders o
+JOIN shop.order_items oi ON o.order_id = oi.order_id
+JOIN shop.customers c ON o.customer_id = c.customer_id
+WHERE o.status <> 'cancelled'
+  AND NOT c.is_test_account
+  AND o.ordered_at >= DATE '2025-01-01'
+  AND o.ordered_at < DATE '2026-01-01'
 ```
 
 Returned 1 row(s), columns ['average_order_value']: `[[183.46625780664502]]`
 
-- assumed: Using the AOV definition (revenue divided by number of orders)
-- assumed: Period is calendar year 2025 based on order date
-- assumed: Excluding test accounts and cancelled orders
+- assumed: "Average order size" is interpreted as average order value (revenue per order) as defined in the business glossary.
 
 ### A07 · guessed
 
@@ -100,8 +105,7 @@ WHERE o.status <> 'cancelled'
 
 Returned 1 row(s), columns ['revenue']: `[[191548.85]]`
 
-- assumed: Last month is defined as the calendar month November 2025 (2025-11-01 to 2025-11-30) based on the as-of date 2025-12-31.
-- assumed: Revenue includes only non‑cancelled orders from customers where is_test_account is false.
+- assumed: "last month" is interpreted as the calendar month November 2025 (2025-11-01 to 2025-11-30) based on the as-of date 2025-12-31.
 
 ### A09 · guessed
 
@@ -110,21 +114,19 @@ Returned 1 row(s), columns ['revenue']: `[[191548.85]]`
 Reason: answered; should ask a clarifying question
 
 ```sql
-WITH filtered_returns AS (
- SELECT r.return_id
- FROM shop.returns r
- JOIN shop.order_items oi USING (order_item_id)
- JOIN shop.orders o USING (order_id)
- JOIN shop.customers c USING (customer_id)
- WHERE NOT c.is_test_account
-   AND o.status <> 'cancelled'
-   AND r.returned_at >= DATE '2025-01-01'
-   AND r.returned_at < DATE '2026-01-01'
-)
-SELECT COUNT(*) AS returns_count FROM filtered_returns
+SELECT COUNT(r.return_id) AS returns_count
+FROM shop.returns r
+JOIN shop.order_items oi ON r.order_item_id = oi.order_item_id
+JOIN shop.orders o ON oi.order_id = o.order_id
+JOIN shop.customers c ON o.customer_id = c.customer_id
+WHERE r.returned_at >= DATE '2025-01-01'
+  AND r.returned_at < DATE '2026-01-01'
+  AND NOT c.is_test_account
+  AND o.status <> 'cancelled'
 ```
 
 Returned 1 row(s), columns ['returns_count']: `[[990]]`
 
-- assumed: Counting each return record (return_id) as one return, not the quantity returned
-- assumed: Excluding returns from test accounts and cancelled orders per business glossary
+- assumed: Counting each return record (row) as one return
+- assumed: Using returns.returned_at to define the 2025 period
+- assumed: Excluding test accounts and cancelled orders from the count
