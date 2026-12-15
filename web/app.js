@@ -44,6 +44,8 @@
       if (Number.isInteger(v)) return nf({ maximumFractionDigits: 0 }).format(v).replace('-', MINUS);
       return nf({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v).replace('-', MINUS) + (pct && Math.abs(v) <= 100 ? '' : '');
     }
+    // a midnight timestamp (DATE_TRUNC output) is a date: show 2025-01-01, not 2025-01-01T00:00:00
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}[T ]00:00:00(\.0+)?(Z|[+-]00(:?00)?)?$/.test(v)) return esc(v.slice(0, 10));
     return esc(v);
   }
   const human = (col) => String(col).replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
