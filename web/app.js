@@ -646,4 +646,11 @@
   loadSchema();
   window.addEventListener('hashchange', route);
   route();
+  // the intro page sends a question as ?q=...; ask it once, then drop it from the address
+  const incoming = new URLSearchParams(location.search).get('q');
+  if (incoming && incoming.trim()) {
+    history.replaceState(null, '', location.pathname + (location.hash || '#ask'));
+    $('#question').value = incoming.trim().slice(0, 500);
+    ask(incoming.trim().slice(0, 500));
+  }
 })();

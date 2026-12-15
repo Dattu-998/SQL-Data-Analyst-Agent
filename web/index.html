@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f4f3">
-  <title>Ledgerline · SQL data analyst agent</title>
-  <meta name="description" content="Ask questions about the shop database. Every answer comes with its receipt; unclear questions get a clarifying question; questions the data cannot answer are refused.">
+  <title>Ledgerline · an AI data analyst with receipts</title>
+  <meta name="description" content="An AI data analyst for a shop's PostgreSQL database. It answers with the SQL and assumptions it used, asks when a question can mean two things, and refuses when the data cannot answer.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sql-analyst-agent-wine.vercel.app/">
   <meta property="og:title" content="SQL data analyst agent: answers, asks or refuses">
@@ -18,126 +18,172 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z' fill='%23ffffff' stroke='%231b6c80' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M11 11h10M11 16h10M11 21h6' stroke='%231b6c80' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="intro.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-<div class="app">
-  <!-- the L-frame: sidebar and top bar share the receipt-paper tint; the work sits on the white sheet -->
-  <aside class="side">
-    <a class="brand" href="#ask" aria-label="Ledgerline, ask">
-      <!-- the mark: a till receipt, because every answer comes with one -->
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="#fff" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10M11 16h10M11 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <span class="brand-name">Ledgerline<small>Shop database · read-only</small></span>
-    </a>
-    <nav class="rail" aria-label="Main">
-      <a class="rail-item" href="#ask" data-screen="ask">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-        <span class="rail-label">Ask</span>
-      </a>
-      <a class="rail-item" href="#results" data-screen="results">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16V9M12 16V5M17 16v-4"/></svg>
-        <span class="rail-label">Results</span>
-      </a>
-      <a class="rail-item" href="#glossary" data-screen="glossary">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></svg>
-        <span class="rail-label">Glossary</span>
-      </a>
-    </nav>
-    <section class="recent" aria-labelledby="recent-title">
-      <h2 id="recent-title">Recent questions</h2>
-      <ul id="recent"><li class="recent-empty">Your questions appear here.</li></ul>
-    </section>
-    <nav class="side-foot" aria-label="Project">
-      <a href="/docs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>API reference</a>
-      <a href="https://github.com/Dattu-998/SQL-Data-Analyst-Agent" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>Source and method</a>
-    </nav>
-  </aside>
+<!-- On this page, the till receipt every answer carries becomes the one shape: a slip with a torn, saw-tooth edge.
+     It is the hero's field, the stage behind each reply, the button, the image masks, the band and the footer mark. -->
 
-  <header class="topbar">
-    <p class="crumb"><span>Shop database</span><span aria-hidden="true">/</span><span id="crumb-screen">Ask</span></p>
-    <p class="fresh" id="fresh">Connecting to the database</p>
-  </header>
+<header class="bar">
+  <a class="mark" href="/" aria-label="Ledgerline, home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="#fff" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10M11 16h10M11 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    Ledgerline
+  </a>
+  <nav class="bar-links" aria-label="Main">
+    <a href="#replies" class="wide-only">How it replies</a>
+    <a href="/app#results" class="wide-only">Results</a>
+    <a href="/app" class="bar-try">Try it</a>
+  </nav>
+</header>
 
-  <main class="canvas sheet">
-    <!-- ================= Ask ================= -->
-    <section class="screen" id="screen-ask" aria-labelledby="ask-title">
-      <div class="title-row">
-        <div>
-          <h1 id="ask-title">Ask the shop data</h1>
-          <p class="sub" id="ask-sub">Orders <span class="num">2024-01-01</span> to <span class="num">2025-12-31</span>, as of <span class="num">2025-12-31</span></p>
-        </div>
-        <div class="version-pick">
-          <div class="tabs" role="tablist" aria-label="Safeguards" id="version-tabs"></div>
-          <p class="note" id="version-note"></p>
-        </div>
+<main>
+  <!-- hero: the slip at enormous scale, cropped by the screen; the app on a phone stands on it -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-slip" aria-hidden="true"></div>
+    <figure class="hero-phone" data-rise>
+      <img src="intro/phone.jpg" width="780" height="1133" alt="The app on a phone: active customers by country, 193 in Canada, 182 in Britain and 873 in the US, with the receipt below" fetchpriority="high">
+    </figure>
+    <div class="hero-copy">
+      <h1 id="hero-title" data-rise>An AI analyst with receipts</h1>
+      <p class="lede" data-rise>Ask a shop's database a question in plain words. It answers with the SQL and assumptions it used, asks when your question can mean two things, and refuses when the data cannot answer.</p>
+      <a class="tear-btn" href="/app" data-rise>Ask the shop data</a>
+    </div>
+  </section>
+
+  <!-- the live thing: the three replies, real screenshots of the app; choose one -->
+  <section class="replies" id="replies" aria-labelledby="replies-title">
+    <div class="replies-list">
+      <h2 id="replies-title" data-rise>Three honest replies</h2>
+      <div class="reply-choices" role="group" aria-label="Choose a reply" data-rise>
+        <button type="button" data-reply="answers" aria-pressed="true">It answers</button>
+        <button type="button" data-reply="asks" aria-pressed="false">It asks back</button>
+        <button type="button" data-reply="refuses" aria-pressed="false">It refuses</button>
       </div>
+    </div>
+    <div class="stage" data-tone="answers">
+      <div class="stage-slip" aria-hidden="true"></div>
+      <figure class="stage-shot shutter">
+        <img data-shot="answers" src="intro/answers.jpg" width="1200" height="615" alt="Answered: total revenue by month in 2025 as a line chart, one model call">
+        <img data-shot="asks" src="intro/asks.jpg" width="1200" height="516" alt="Asks back: do you want the best product measured by revenue, units sold or gross profit? With three buttons">
+        <img data-shot="refuses" src="intro/refuses.jpg" width="1200" height="484" alt="Cannot answer: marketing spend data is not in the database; it lists the data it does have">
+      </figure>
+    </div>
+    <p class="reply-fact" aria-live="polite">
+      <span data-fact="answers">Revenue by month for 2025: one read-only query, 12 rows, every filter and assumption listed beside it.</span>
+      <span data-fact="asks" hidden>"Best product" can mean revenue, units or profit, so it asks once and offers the three as buttons.</span>
+      <span data-fact="refuses" hidden>There is no marketing data, so it says so and lists what it does have, instead of inventing a number.</span>
+    </p>
+  </section>
 
-      <div class="stack">
-        <form class="panel" id="ask-form" autocomplete="off">
-          <label class="visually-hidden" for="question">Your question</label>
-          <div class="composer">
-            <input id="question" name="question" maxlength="1000" required placeholder="How many active customers do we have?" aria-keyshortcuts="/">
-            <button class="btn primary" id="ask-btn" type="submit">Ask</button>
-          </div>
-          <div class="examples" id="examples"><span>Try</span></div>
-        </form>
+  <!-- the figure is set by the visitor: turn safeguards on one at a time -->
+  <section class="rate" aria-labelledby="rate-title">
+    <h2 id="rate-title" data-rise>How many safeguards on?</h2>
+    <div class="rate-control" data-ui data-rise>
+      <label for="guards">Safeguards</label>
+      <output id="guards-name" for="guards">+ Ask or refuse</output>
+      <input id="guards" type="range" min="0" max="3" step="1" value="2" aria-describedby="rate-how">
+      <div class="ticks" aria-hidden="true"><span>Schema</span><span>Glossary</span><span>Ask</span><span>Checks</span></div>
+    </div>
+    <p class="rate-figure"><span id="rate-value">5.0</span><span class="unit">%</span><span class="visually-hidden"> of answers silently wrong</span></p>
+    <p class="rate-how" id="rate-how"><span id="rate-note">With ask-or-refuse, 2 of 40 test questions</span> got a wrong number, or a guess where it should have asked, with no warning. Scored by script against hand-checked answers.</p>
+  </section>
 
-        <div class="grid">
-          <section class="panel span-8" id="answer" aria-labelledby="answer-title" aria-live="polite">
-            <header>
-              <div class="answer-head"><h2 id="answer-title">Answer</h2><span id="answer-pill"></span></div>
-              <span class="meta num" id="answer-meta"></span>
-            </header>
-            <div id="answer-body"></div>
-          </section>
+  <!-- one question, four steps: the same card further along each time -->
+  <section class="steps" aria-labelledby="steps-title">
+    <div class="field f1">
+      <h2 id="steps-title">How one question runs</h2>
+      <article class="card" data-ui>
+        <p class="k">Question</p>
+        <p class="q">What was total revenue in 2025?</p>
+        <p><span class="pill">Received</span></p>
+      </article>
+      <p class="clause">First the question lands.</p>
+    </div>
+    <div class="field f2">
+      <article class="card" data-ui>
+        <p class="k">Question</p>
+        <p class="q">What was total revenue in 2025?</p>
+        <p class="row"><span>Decide</span><span class="pill pos">answer</span></p>
+        <p class="why">Clear: revenue is defined in the glossary.</p>
+      </article>
+      <p class="clause">Then it decides: answer, ask or refuse.</p>
+    </div>
+    <div class="field f3">
+      <article class="card" data-ui>
+        <p class="k">Question</p>
+        <p class="q">What was total revenue in 2025?</p>
+        <p class="row"><span>Decide</span><span class="pill pos">answer</span></p>
+        <pre><code>SELECT SUM(oi.quantity * oi.unit_price
+  - oi.discount_amount) …</code></pre>
+        <p class="row"><span>Safety check</span><span class="pill pos">one SELECT</span></p>
+      </article>
+      <p class="clause">Then one read-only query runs.</p>
+    </div>
+    <div class="field f4">
+      <article class="card" data-ui>
+        <p class="k">Question</p>
+        <p class="q">What was total revenue in 2025?</p>
+        <p class="total">1,468,830.86</p>
+        <p class="row"><span>Result checks</span><span class="pill pos">passed</span></p>
+        <p class="why">Receipt: tables read, filters, assumptions, the query.</p>
+      </article>
+      <p class="clause">Last, it checks the result and signs.</p>
+    </div>
+  </section>
 
-          <aside class="panel span-4 receipt" id="receipt" aria-labelledby="receipt-title">
-            <header><h2 id="receipt-title">Receipt</h2><button class="btn small" id="copy-sql" type="button" hidden>Copy SQL</button></header>
-            <ol class="trace" id="trace" aria-label="How the answer was made"></ol>
-            <div id="receipt-body"></div>
-          </aside>
-        </div>
-
-        <section class="panel session" aria-labelledby="session-title">
-          <header><h2 id="session-title">Your questions</h2><div class="head-right"><span class="meta" id="session-meta">No questions yet</span><button class="btn small" id="session-clear" type="button" hidden>Clear</button></div></header>
-          <div id="session-body"><div class="empty">Questions you ask appear here, so you can compare versions on the same question.</div></div>
-        </section>
+  <!-- how it was tested -->
+  <section class="about" aria-labelledby="about-title">
+    <div class="about-panel">
+      <div class="about-left">
+        <h2 id="about-title" data-rise>Tested on questions it had never seen</h2>
+        <figure class="about-shot" data-rise>
+          <img src="intro/results.jpg" width="1400" height="681" loading="lazy" alt="The results screen: silent wrong rate 5.0% with ask or refuse, down 85 points from the baseline, and every measure for the four versions">
+        </figure>
       </div>
-    </section>
+      <div class="about-right">
+        <div data-rise>
+          <h3>Two question sets</h3>
+          <p>40 development questions, clear, ambiguous and unanswerable, each with an answer checked by hand. 20 more were written and frozen before the last runs. On those, silent wrong answers fell from 85% to 10% with ask-or-refuse and to 0% with result checks; one question apart, so read those two as equal.</p>
+        </div>
+        <div data-rise>
+          <h3>What it runs on</h3>
+          <p>FastAPI and PostgreSQL, behind a read-only database role with a 5-second limit; sqlglot checks every query is exactly one SELECT. The model is gpt-oss-120b on Groq. Web on Vercel, API on Render, data in Supabase.</p>
+        </div>
+        <a class="tear-btn" href="https://github.com/Dattu-998/SQL-Data-Analyst-Agent#readme" data-rise>Read the method</a>
+      </div>
+    </div>
+  </section>
 
-    <!-- ================= Results ================= -->
-    <section class="screen" id="screen-results" aria-labelledby="results-title" hidden>
-      <div class="title-row">
-        <div>
-          <h1 id="results-title">Which safeguards stop silent wrong answers</h1>
-          <p class="sub" id="results-sub">Loading saved runs</p>
-        </div>
-        <div class="tabs" role="tablist" aria-label="Question set" id="split-tabs">
-          <button role="tab" aria-selected="true" data-split="dev">Dev set · 40</button>
-          <button role="tab" aria-selected="false" data-split="holdout">Held-out · 20</button>
-        </div>
+  <!-- the closing sentence has a gap, and the gap is the question -->
+  <section class="close" aria-labelledby="close-title">
+    <form class="close-form" action="/app" method="get">
+      <div class="close-line">
+        <h2 id="close-title">Ask the shop database</h2>
+        <p class="close-row"><label class="visually-hidden" for="q">Your question</label><input id="q" name="q" type="text" placeholder="your question" autocomplete="off" maxlength="500" required> <button class="tear-btn" type="submit">Ask</button></p>
       </div>
-      <div id="results-body"><div class="panel"><div class="skeleton" style="width:40%"></div><div class="skeleton" style="width:70%"></div></div></div>
-    </section>
+    </form>
+    <p class="close-note">Opens the app and runs your question there. The first visit can take up to a minute while the free server wakes; after that, a few seconds.</p>
+  </section>
+</main>
 
-    <!-- ================= Glossary ================= -->
-    <section class="screen" id="screen-glossary" aria-labelledby="glossary-title" hidden>
-      <div class="title-row">
-        <div>
-          <h1 id="glossary-title">Business glossary</h1>
-          <p class="sub">What revenue, customer, active and the rest mean here. The glossary, ambiguity and checks versions follow it.</p>
-        </div>
-      </div>
-      <div class="grid glossary-grid">
-        <article class="panel prose span-8" id="glossary-body"><div class="skeleton" style="width:50%"></div></article>
-        <nav class="panel toc span-4" id="glossary-toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2></nav>
-      </div>
-    </section>
-  </main>
-</div>
-<script src="config.js"></script>
-<script src="charts.js"></script>
-<script src="app.js"></script>
+<footer class="foot">
+  <div class="foot-mark" role="img" aria-label="Ledgerline">
+    <span style="--h:78%">L</span><span style="--h:100%">E</span><span style="--h:66%">D</span><span style="--h:90%">G</span><span style="--h:72%">E</span><span style="--h:96%">R</span><span style="--h:60%">L</span><span style="--h:84%">I</span><span style="--h:70%">N</span><span style="--h:92%">E</span>
+  </div>
+  <div class="foot-cols">
+    <nav aria-label="Product"><h2>Product</h2><a href="/app">Ask the shop data</a><a href="/app#results">Results</a><a href="/app#glossary">Glossary</a></nav>
+    <nav aria-label="Code"><h2>Code</h2><a href="https://github.com/Dattu-998/SQL-Data-Analyst-Agent">Source on GitHub</a><a href="https://github.com/Dattu-998/SQL-Data-Analyst-Agent#readme">Method and results</a><a href="https://sql-analyst-agent-api.onrender.com/docs">API reference</a></nav>
+    <div><h2>Built with</h2><p>FastAPI, PostgreSQL, sqlglot</p><p>gpt-oss-120b on Groq</p></div>
+    <div><h2>About</h2><p>A portfolio project. The shop and its data are generated; no real customers.</p><p><a href="https://github.com/Dattu-998">Dattu-998 on GitHub</a></p></div>
+  </div>
+  <div class="foot-last">
+    <p>© 2026 Ledgerline demo</p>
+    <a class="tear-btn small" href="#hero-title">Back to top</a>
+  </div>
+</footer>
+
+<script src="intro.js"></script>
 </body>
 </html>

@@ -259,5 +259,11 @@ def web_config() -> Response:
     return Response('window.API_BASE = "";\n', media_type="application/javascript")
 
 
+@app.get("/app", include_in_schema=False)
+def web_app_page() -> Response:
+    """The app lives at /app (the intro page is /). Vercel serves web/app.html there with cleanUrls."""
+    return Response((WEB_DIR / "app.html").read_text(encoding="utf-8"), media_type="text/html")
+
+
 if WEB_DIR.exists():
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

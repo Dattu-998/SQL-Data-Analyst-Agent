@@ -115,6 +115,8 @@ def test_web_app_is_served():
     page = c.get("/")
     assert page.status_code == 200 and "Ledgerline" in page.text
     assert c.get("/app.js").status_code == 200
+    app_page = c.get("/app")
+    assert app_page.status_code == 200 and 'id="question"' in app_page.text
 
 
 def test_rate_limiter_window():
