@@ -86,6 +86,8 @@
   function route() {
     const name = screens.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ask';
     for (const s of screens) $(`#screen-${s}`).hidden = s !== name;
+    // the screen on show comes first, so its title is the page's first heading
+    $('main.canvas').prepend($(`#screen-${name}`));
     document.querySelectorAll('.rail-item[data-screen]').forEach((a) => { if (a.dataset.screen === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = { ask: 'Ask', results: 'Evaluation results', glossary: 'Glossary' }[name] + ' · Ledgerline';
     if (name === 'results') loadResults(state.split);
@@ -187,20 +189,28 @@
       }
       const single = r.rows.length === 1 && r.columns.length <= 3;
       if (single) {
-        html += `<div class="figure-row">${r.columns.map((c, i) => {
-          const v = r.rows[0][i];
-          return `<div><p class="figure-label">${esc(human(c))}</p><p class="figure">${fmtValue(v, c)}${isNum(v) && unitFor(c) ? `<small>${unitFor(c)}</small>` : ''}</p></div>`;
-        }).join('')}</div>`;
+        // ids drop to a small label; text is set as a name; numbers are the large figures
+        const cols = r.columns.map((c, i) => ({ c, v: r.rows[0][i] }));
+        const ids = cols.filter((x) => /(^|_)id$/i.test(x.c));
+        const rest = cols.filter((x) => !ids.includes(x));
+        html += `<div class="figure-row">${rest.map(({ c, v }) => {
+          const text = !isNum(v) && v !== null;
+          return `<div class="${text ? 'is-text' : ''}"><p class="figure-label">${esc(human(c))}</p><p class="figure${text ? ' name' : ''}">${fmtValue(v, c)}${isNum(v) && unitFor(c) ? `<small>${unitFor(c)}</small>` : ''}</p></div>`;
+        }).join('')}</div>${ids.length ? `<p class="figure-ids">${ids.map(({ c, v }) => `${esc(human(c))} <span class="num">${fmtValue(v, c)}</span>`).join(' · ')}</p>` : ''}`;
       } else if (!r.rows.length) {
         html += `<div class="empty">The query ran and returned no rows.</div>`;
       } else {
         const numeric = r.columns.map((_, i) => r.rows.every((row) => row[i] === null || isNum(row[i])));
+        const plan = chartPlan(r, numeric);
+        if (plan) html += `<figure class="answer-chart"><figcaption>${esc(plan.caption)}</figcaption><div class="chart" id="answer-chart"></div></figure>`;
         html += `<div class="result-table"><table><thead><tr>${r.columns.map((c, i) => `<th class="${numeric[i] ? 'n' : ''}">${esc(human(c))}</th>`).join('')}</tr></thead><tbody>${
           r.rows.map((row) => `<tr>${row.map((v, i) => `<td class="${numeric[i] ? 'n' : ''}">${fmtValue(v, r.columns[i])}</td>`).join('')}</tr>`).join('')
         }</tbody></table></div><div class="result-foot"><span class="num">${nf().format(r.rows.length)} row${r.rows.length === 1 ? '' : 's'}${r.truncated ? ' shown (cut at the row limit)' : ''}</span><span>Values as returned by the query</span></div>`;
       }
     } else if (r.action === 'ask') {
+      const opts = replyOptions(r.message);
       html += `<p class="statement">${esc(r.message)}</p>
+        ${opts.length ? `<div class="choices" role="group" aria-label="Quick replies">${opts.map((o) => `<button class="choice" type="button" data-reply="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
         <form class="reply" id="reply-form"><label class="visually-hidden" for="reply">Your answer</label>
         <input id="reply" maxlength="1000" required placeholder="Your answer, for example: by revenue"><button class="btn" type="submit">Send</button></form>`;
     } else if (r.action === 'refuse') {
@@ -214,16 +224,73 @@
 
     const form = $('#reply-form');
     if (form) {
-      $('#reply').focus();
+      const send = (reply) => ask(item.question, { asked: r.message, reply }, [...item.thread, { asked: r.message, reply }]);
+      if (matchMedia('(min-width: 861px)').matches) $('#reply').focus({ preventScroll: true });
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const reply = $('#reply').value.trim();
-        if (!reply) return;
-        ask(item.question, { asked: r.message, reply }, [...item.thread, { asked: r.message, reply }]);
+        if (reply) send(reply);
       });
+      body.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { $('#reply').value = b.dataset.reply; send(b.dataset.reply); }));
     }
+    const chartEl = $('#answer-chart');
+    if (chartEl && r.action === 'answer') drawAnswerChart(chartEl, r, r.columns.map((_, i) => r.rows.every((row) => row[i] === null || isNum(row[i]))));
     renderTrace(item, false);
     renderReceipt(item);
+  }
+
+  // ---------- answer chart ----------
+  // A result with one label column and a number draws itself: dates as a line, categories as ranked bars.
+  const DATE = /^\d{4}-\d{2}(-\d{2})?([T ]\d{2}:\d{2}.*)?$/;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function chartPlan(r, numeric) {
+    if (r.rows.length < 3 || r.rows.length > 120) return null;
+    const li = numeric.findIndex((n) => !n);
+    const vi = numeric.findIndex((n, i) => n && i !== li && !/(^|_)(id|year|month|day)$/i.test(r.columns[i]));
+    if (li < 0 || vi < 0) return null;
+    const labels = r.rows.map((row) => row[li]);
+    if (labels.some((l) => l === null || l === '')) return null;
+    const dates = labels.every((l) => DATE.test(String(l)));
+    if (!dates && r.rows.length > 25) return null;
+    const of = human(r.columns[li]).toLowerCase();
+    return { li, vi, dates, caption: `${human(r.columns[vi])} by ${of}` };
+  }
+  function dateLabel(v, all) {
+    const s = String(v).slice(0, 10);
+    const monthly = all.every((x) => /-01$/.test(String(x).slice(0, 10)) || String(x).length === 7);
+    const [y, m, d] = s.split('-');
+    return monthly ? `${MONTHS[+m - 1]} ${y}` : `${+d} ${MONTHS[+m - 1]} ${y}`;
+  }
+  function drawAnswerChart(el, r, numeric) {
+    const p = chartPlan(r, numeric);
+    if (!p || !window.Charts) return;
+    const values = r.rows.map((row) => row[p.vi]);
+    const ints = values.every((v) => v === null || Number.isInteger(v));
+    const format = ints ? Charts.fmt.int : Charts.fmt.dec(2);
+    const accent = getComputedStyle(el).getPropertyValue('--accent').trim();
+    if (p.dates) {
+      const raw = r.rows.map((row) => row[p.li]);
+      const order = raw.map((_, i) => i).sort((a, b) => String(raw[a]).localeCompare(String(raw[b])));
+      Charts.line(el, { labels: order.map((i) => dateLabel(raw[i], raw)), series: [{ name: human(r.columns[p.vi]), values: order.map((i) => values[i]), colour: accent }], format, tickFormat: Charts.fmt.compact, height: 220 });
+    } else {
+      const rows = r.rows.map((row) => ({ label: String(row[p.li]), value: row[p.vi] ?? 0 })).filter((x) => x.value >= 0);
+      if (rows.length < 3) { el.closest('figure').remove(); return; }
+      Charts.barList(el, rows, { format, colour: `color-mix(in srgb, ${accent} 22%, transparent)` });
+    }
+  }
+  // Quick replies from a clarifying question: "measured by revenue, units sold, gross profit, or another metric?"
+  function replyOptions(msg) {
+    const q = String(msg).trim().match(/([^?]*)\?\s*$/);
+    if (!q || !/\sor\s/i.test(q[1])) return [];
+    // the choices start after the last lead-in word before the first "or"
+    const head = q[1].slice(0, q[1].search(/\sor\s/i));
+    const leads = [...head.matchAll(/(?:\bby|\bbased on|\bin terms of|\busing|\bmean|\bmeans|\bis it|\bshould it be|\bas|\bon|:)\s+/gi)];
+    if (!leads.length) return [];
+    const last = leads.at(-1);
+    const m = [null, q[1].slice(last.index + last[0].length)];
+    const parts = m[1].split(/,\s*(?:or\s+)?|\s+or\s+/i).map((x) => x.trim().replace(/^(the|a|an)\s+/i, '').replace(/\.$/, '')).filter(Boolean);
+    const keep = parts.filter((x) => !/^(another|something|other|anything|some other)\b/i.test(x) && x.split(/\s+/).length <= 6);
+    return keep.length >= 2 && keep.length <= 5 ? keep : [];
   }
 
   // The trust trace: every step the answer passed, with what happened at each.
@@ -282,7 +349,8 @@
     setTimeout(() => { $('#copy-sql').textContent = 'Copy SQL'; }, 1400);
   });
 
-  function summary(r) {
+  function summary(r, short = false) {
+    if (short && r.action !== 'answer') return ACTION[r.action] ? ACTION[r.action].label.toLowerCase() : '';
     if (r.action === 'answer') {
       if (r.rows.length === 1 && r.columns.length === 1) return `<span class="num">${fmtValue(r.rows[0][0], r.columns[0])}</span>`;
       return `<span class="num">${nf().format(r.rows.length)}</span> row${r.rows.length === 1 ? '' : 's'}`;
@@ -292,8 +360,8 @@
   function renderSession() {
     const n = state.session.length;
     $('#session-meta').textContent = `${n} question${n === 1 ? '' : 's'} · newest first`;
-    $('#session-body').innerHTML = `<table><thead><tr><th>Time</th><th>Question</th><th>Version</th><th>Result</th><th class="n">Answer</th><th class="n">Time taken</th></tr></thead><tbody>${
-      state.session.map((it, i) => `<tr class="clickable" data-i="${i}" tabindex="0"><td class="num muted">${it.at.toTimeString().slice(0, 5)}</td><td><span class="q truncate" style="display:inline-block">${esc(it.question)}</span></td><td>${esc(it.version)}</td><td><span class="pill ${ACTION[it.result.action].cls}">${ACTION[it.result.action].label}</span></td><td class="n">${summary(it.result)}</td><td class="n">${secs(it.result.latency_s)}</td></tr>`).join('')
+    $('#session-body').innerHTML = `<table><thead><tr><th class="wide">Time</th><th>Question</th><th class="wide">Version</th><th>Result</th><th class="n wide">Answer</th><th class="n wide">Time taken</th></tr></thead><tbody>${
+      state.session.map((it, i) => `<tr class="clickable" data-i="${i}" tabindex="0"><td class="num muted wide">${it.at.toTimeString().slice(0, 5)}</td><td><span class="q truncate">${esc(it.question)}</span><span class="sub phone-only">${it.at.toTimeString().slice(0, 5)} · ${esc(it.version)} · ${summary(it.result, true)} · ${secs(it.result.latency_s)}</span></td><td class="wide">${esc(it.version)}</td><td><span class="pill ${ACTION[it.result.action].cls}">${ACTION[it.result.action].label}</span></td><td class="${it.result.action === 'answer' ? 'n' : 'msg'} wide">${summary(it.result)}</td><td class="n wide">${secs(it.result.latency_s)}</td></tr>`).join('')
     }</tbody></table>`;
   }
   $('#session-body').addEventListener('click', (e) => pickSession(e.target.closest('tr[data-i]')));
@@ -312,8 +380,8 @@
       $('#ask-sub').innerHTML = `Orders <span class="num">${s.from}</span> to <span class="num">${s.to}</span>, as of <span class="num">${s.as_of}</span> · ${s.tables.length} tables`;
       if (state.current) return;
       $('#answer-body').innerHTML = `<p class="schema-intro">Ask in plain words. The agent writes one read-only query, shows you what it read and assumed, asks when a question can mean two things, and says so when the data cannot answer.</p>
-        <table class="schema"><thead><tr><th>Table</th><th>Columns</th><th class="n">Rows</th></tr></thead><tbody>${
-          s.tables.map((t) => `<tr><td>shop.${esc(t.name)}</td><td><span class="cols">${esc([...t.key, ...t.columns.filter((c) => !t.key.includes(c))].join(', '))}</span></td><td class="n">${nf().format(t.rows)}</td></tr>`).join('')
+        <table class="schema"><thead><tr><th>Table</th><th class="wide">Columns</th><th class="n">Rows</th></tr></thead><tbody>${
+          s.tables.map((t) => { const cols = esc([...t.key, ...t.columns.filter((c) => !t.key.includes(c))].join(', ')); return `<tr><td>shop.${esc(t.name)}<span class="cols sub phone-only">${cols}</span></td><td class="wide"><span class="cols">${cols}</span></td><td class="n">${nf().format(t.rows)}</td></tr>`; }).join('')
         }</tbody></table>`;
       $('#answer-pill').innerHTML = '<span class="pill">Waiting for a question</span>';
     } catch (err) {
@@ -364,11 +432,15 @@
     const max = Math.max(...runs.map(sw), 1);
     const lbl = (id) => VERSIONS.find((v) => v.id === id).label;
 
+    const stillWrong = last.results.filter((x) => x.silent_wrong).slice(0, 5);
     const lead = `<section class="panel span-5" aria-labelledby="lead-title">
       <header><h2 id="lead-title">Silent wrong rate</h2><span class="meta">wrong or guessed, with no warning</span></header>
-      <p class="lead-figure">${pctText(last.metrics.silent_wrong, last.metrics.questions)}<small>${esc(lbl(last.version))}</small></p>
+      <p class="figure-label">With ${esc(lbl(last.version).replace(/^\+ /, '').toLowerCase())}, the last version</p>
+      <p class="lead-figure">${pctText(last.metrics.silent_wrong, last.metrics.questions)}</p>
       <p class="lead-line">${base && last !== base ? `Down <span class="down">${nf({ maximumFractionDigits: 1 }).format(sw(base) - sw(last))} points</span> from ${pctText(base.metrics.silent_wrong, base.metrics.questions)} with the baseline: ${last.metrics.silent_wrong} of ${last.metrics.questions} answers are still confidently wrong.` : 'Only one version scored so far.'}</p>
       <div class="bars">${runs.map((r) => `<div class="bar-row ${r === base ? 'lead' : ''} ${r === best && r !== base ? 'best' : ''}"><span class="label">${esc(lbl(r.version))}</span><span class="track"><span class="fill" style="width:${(100 * sw(r)) / max}%"></span></span><span class="value">${pctText(r.metrics.silent_wrong, r.metrics.questions)} <small>${r.metrics.silent_wrong}/${r.metrics.questions}</small></span></div>`).join('')}</div>
+      ${stillWrong.length ? `<h3 class="still-title">Still silently wrong with ${esc(lbl(last.version).replace(/^\+ /, '').toLowerCase())}</h3>
+      <ul class="still">${stillWrong.map((x) => `<li><button type="button" class="still-item" data-id="${esc(x.id)}"><span class="num">${esc(x.id)}</span><span class="q">${esc(x.question)}</span><span class="pill neg">${OUTCOME[x.outcome].label}</span></button></li>`).join('')}</ul>` : `<p class="still-none">No silent wrong answers left in the last version.</p>`}
     </section>`;
 
     const m = (r, k) => r.metrics[k];
@@ -394,7 +466,8 @@
     const byId = Object.fromEntries(runs.map((r) => [r.version, Object.fromEntries(r.results.map((x) => [x.id, x]))]));
     const cellClass = (x) => (x.warnings && x.warnings.length && (x.outcome === 'wrong' || x.outcome === 'guessed') ? 'warned' : x.outcome);
     const firstOf = (type) => ids.findIndex((id) => byId[runs[0].version][id].type === type);
-    const ticks = ids.map((id, i) => (i === firstOf('clear') || i === firstOf('ambiguous') || i === firstOf('unanswerable') ? id : '')).map((t) => `<span>${t}</span>`).join('');
+    const GROUP = { clear: 'Clear', ambiguous: 'Ambiguous', unanswerable: 'Unanswerable' };
+    const ticks = ids.map((id, i) => { const t = Object.keys(GROUP).find((k) => firstOf(k) === i); return `<span>${t ? `${GROUP[t]} <b class="num">${esc(id)}</b>` : ''}</span>`; }).join('');
     const matrix = `<section class="panel span-12" aria-labelledby="matrix-title">
       <header><h2 id="matrix-title">Every question, every version</h2>
         <div class="legend"><span><i style="background:#2f6f5b"></i>Correct, or asked/refused</span><span><i style="background:var(--negative)"></i>Silently wrong or guessed</span><span><i style="background:var(--warning)"></i>Wrong, but warned</span><span><i style="background:#5b5d66"></i>Gave up or asked needlessly</span></div></header>
@@ -419,6 +492,10 @@
       body.querySelectorAll('.cell').forEach((x) => x.setAttribute('aria-pressed', x === c));
       renderPick(byId, runs, lbl);
     });
+    body.querySelectorAll('.still-item').forEach((b) => b.addEventListener('click', () => {
+      const c = body.querySelector(`.cell[data-v="${last.version}"][data-id="${b.dataset.id}"]`);
+      if (c) { c.click(); c.focus({ preventScroll: true }); $('#pick-detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); }
+    }));
     if (!state.picked) {
       const worst = last.results.find((x) => x.silent_wrong) || last.results[0];
       state.picked = { id: worst.id, version: last.version };
@@ -450,11 +527,21 @@
     try {
       const md = await api('/api/glossary');
       $('#glossary-body').innerHTML = markdown(md);
+      const heads = [...$('#glossary-body').querySelectorAll('h2, h3')];
+      heads.forEach((h, i) => { h.id = 'g-' + i; });
+      $('#glossary-toc').innerHTML = `<h2 id="toc-title">On this page</h2><ul>${heads.map((h) => `<li class="${h.tagName.toLowerCase()}"><a href="#${h.id}" data-target="${h.id}">${esc(h.textContent)}</a></li>`).join('')}</ul>`;
       glossaryLoaded = true;
     } catch (err) {
       $('#glossary-body').innerHTML = `<div class="error">Could not load the glossary: ${esc(err.message)}</div>`;
     }
   }
+  // contents links scroll within the screen; the hash stays on #glossary so the router keeps the screen
+  $('#glossary-toc').addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-target]');
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById(a.dataset.target)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
   // a small markdown reader for the glossary: headings, tables, lists, code, bold and inline code
   function inline(s) {
     return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
