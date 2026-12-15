@@ -5,6 +5,10 @@ Ask a question about a shop's PostgreSQL database in plain words. The agent deci
 clarifying question, or **refuse** because the data cannot answer it. The project also measures
 how often it is *confidently wrong*, and which safeguards bring that down.
 
+**Live demo: https://sql-analyst-agent-wine.vercel.app**
+
+![Evaluation results: silent wrong answers fall from 90% to 5%](docs/screenshot-results.jpg)
+
 ![Ask screen](docs/screenshot-ask.jpg)
 
 ## The problem
@@ -116,8 +120,9 @@ questions one question is 5 points; read the last two columns as equal.
 
 **https://sql-analyst-agent-wine.vercel.app** (web app on Vercel, API on Render, data in Supabase;
 see [docs/deploy.md](docs/deploy.md)).
-The API sleeps after 15 minutes idle on the free plan, so the first question can take about a
-minute. Each address can ask 20 questions an hour.
+The API sleeps after 15 minutes idle on the free plan, so the first visit can take about a
+minute (the page says so while it wakes). Each address can ask 20 questions an hour, and a
+repeated question is served from a saved answer without a model call.
 
 ## Try it locally
 

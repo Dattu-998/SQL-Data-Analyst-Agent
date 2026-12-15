@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from functools import lru_cache
 from typing import Any, Literal
 
@@ -84,6 +84,7 @@ class AskResponse(BaseModel):
     llm_calls: int
     latency_s: float
     cost_usd: float
+    cached: bool = Field(False, description="True when this is a saved answer to the same question")
 
 
 app = FastAPI(title="SQL Data Analyst Agent", version="1.0",
@@ -117,6 +118,43 @@ class RateLimiter:
 
 
 limiter = RateLimiter()
+
+
+class AnswerCache:
+    """Recent answers by (version, question, clarification), in memory. The data never changes, so a
+    repeated question (the example chips, mostly) needs no model call; this keeps the free LLM quota
+    for new questions. Answers that gave up are not kept, so a passing failure is not repeated."""
+
+    def __init__(self, size: int = 256) -> None:
+        self.size = size
+        self.data: OrderedDict[tuple, AskResponse] = OrderedDict()
+        self.lock = threading.Lock()
+
+    @staticmethod
+    def key(req: "AskRequest") -> tuple:
+        clar = json.dumps(req.clarification.model_dump(), sort_keys=True).lower() if req.clarification else ""
+        return (req.version, " ".join(req.question.lower().split()), clar)
+
+    def get(self, key: tuple) -> AskResponse | None:
+        with self.lock:
+            hit = self.data.get(key)
+            if hit is not None:
+                self.data.move_to_end(key)
+            return hit
+
+    def put(self, key: tuple, value: AskResponse) -> None:
+        with self.lock:
+            self.data[key] = value
+            self.data.move_to_end(key)
+            while len(self.data) > self.size:
+                self.data.popitem(last=False)
+
+    def clear(self) -> None:
+        with self.lock:
+            self.data.clear()
+
+
+answer_cache = AnswerCache()
 
 
 def client_ip(request: Request) -> str:
@@ -153,12 +191,16 @@ def health() -> dict:
 @app.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest, _: None = Depends(rate_limit),
         llm: LLM = Depends(llm_dependency)) -> AskResponse:
+    key = AnswerCache.key(req)
+    hit = answer_cache.get(key)
+    if hit is not None:
+        return hit.model_copy(update={"cached": True})
     agent = Agent(llm, version=req.version)
     try:
         result = agent.run(req.question, req.clarification.model_dump() if req.clarification else None)
     except LLMUnavailable as exc:
         raise HTTPException(status_code=503, detail=f"language model unavailable: {exc}") from exc
-    return AskResponse(
+    out = AskResponse(
         action=result.action, version=req.version, message=result.message, sql=result.sql,
         columns=result.columns, rows=result.rows, truncated=result.truncated,
         warnings=result.warnings, receipt=result.receipt, retries=result.retries,
@@ -166,6 +208,9 @@ def ask(req: AskRequest, _: None = Depends(rate_limit),
         attempts=[AttemptOut(sql=a.sql, error=a.error, error_kind=a.error_kind) for a in result.attempts],
         llm_calls=result.llm_calls, latency_s=round(result.latency_s, 3),
         cost_usd=round(result.cost_usd, 6))
+    if out.action != "gave_up":
+        answer_cache.put(key, out)
+    return out
 
 
 TABLE_ORDER = ["orders", "order_items", "customers", "products", "returns"]

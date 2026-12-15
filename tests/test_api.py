@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from sqlagent.api import app, llm_dependency
+from sqlagent.api import answer_cache, app, llm_dependency
 from sqlagent.llm import LLMUnavailable, ScriptedLLM
 from tests.test_readonly import _db_available
 
@@ -19,6 +19,7 @@ def client_with(reply):
 
 @pytest.fixture(autouse=True)
 def _reset():
+    answer_cache.clear()
     yield
     app.dependency_overrides.clear()
 
@@ -129,3 +130,25 @@ def test_rate_limiter_window():
 def test_config_js_points_page_at_same_origin():
     r = TestClient(app).get("/config.js")
     assert r.status_code == 200 and 'window.API_BASE = ""' in r.text
+
+
+def test_repeat_question_is_served_from_cache():
+    calls = []
+
+    def reply(s, m):
+        calls.append(1)
+        return {"action": "answer", "sql": SQL, "message": "", "assumptions": []}
+
+    c = client_with(reply)
+    first = c.post("/ask", json={"question": "How many orders?"}).json()
+    second = c.post("/ask", json={"question": "  how many ORDERS? "}).json()
+    assert first["cached"] is False and second["cached"] is True
+    assert second["rows"] == first["rows"] and len(calls) == 1
+    other = c.post("/ask", json={"question": "How many orders?", "version": "baseline"}).json()
+    assert other["cached"] is False
+
+
+def test_gave_up_is_not_cached():
+    c = client_with(lambda s, m: {"action": "answer", "sql": "DELETE FROM shop.orders", "message": "", "assumptions": []})
+    assert c.post("/ask", json={"question": "Drop it"}).json()["action"] == "gave_up"
+    assert c.post("/ask", json={"question": "Drop it"}).json()["cached"] is False

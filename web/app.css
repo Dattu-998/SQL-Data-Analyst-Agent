@@ -277,6 +277,8 @@ pre.sql { margin: 0; padding: 14px; max-height: 300px; overflow: auto; border-ra
 .metrics td { padding-top: 12px; padding-bottom: 12px; }
 .metrics td.n { white-space: nowrap; }
 .metrics td.n .muted { font-size: var(--fs-small); }
+/* below 1400px the two results cards are too narrow side by side for the five-column table: stack them */
+@media (max-width: 1399px) { .span-5, .span-7 { grid-column: 1 / -1; } }
 .metrics th.n.current, .metrics td.n.current { color: var(--text); font-weight: 500; }
 .still-title { margin: 26px 0 8px; font-size: var(--fs-small); font-weight: 500; color: var(--muted); }
 .still { display: grid; }

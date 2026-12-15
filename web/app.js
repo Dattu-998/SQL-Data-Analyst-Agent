@@ -191,7 +191,7 @@
   function renderAnswer(item) {
     const r = item.result;
     setPill(r.action);
-    const calls = `${r.llm_calls} model call${r.llm_calls === 1 ? '' : 's'} · ${secs(r.latency_s)}`;
+    const calls = r.cached ? 'Saved answer to the same question · no model call' : `${r.llm_calls} model call${r.llm_calls === 1 ? '' : 's'} · ${secs(r.latency_s)}`;
     $('#answer-meta').textContent = calls;
     let html = threadHtml(item.thread) + `<p class="asked">${esc(item.question)}</p>`;
 
@@ -421,8 +421,14 @@
   }
 
   async function loadSchema() {
+    // free hosting sleeps when idle; if the first call is slow, say so instead of looking broken
+    const waking = setTimeout(() => {
+      $('#fresh').textContent = 'Waking the server…';
+      if (!state.current) $('#answer-body').innerHTML = '<p class="schema-intro">The demo runs on free hosting, which sleeps when nobody is using it. It is waking up now; this takes up to a minute, once.</p><div class="skeleton"></div><div class="skeleton" style="width:70%"></div>';
+    }, 2500);
     try {
       const s = await api('/api/schema');
+      clearTimeout(waking);
       state.schema = s;
       $('#fresh').innerHTML = `Data as of <span class="num">${esc(s.as_of)}</span> · ${s.tables.length} tables`;
       $('#ask-sub').innerHTML = `Orders <span class="num">${s.from}</span> to <span class="num">${s.to}</span>, as of <span class="num">${s.as_of}</span> · ${s.tables.length} tables`;
@@ -433,6 +439,7 @@
         }</tbody></table>`;
       $('#answer-pill').innerHTML = '<span class="pill">Waiting for a question</span>';
     } catch (err) {
+      clearTimeout(waking);
       $('#fresh').textContent = 'Database unreachable';
       $('#answer-body').innerHTML = `<div class="error" role="alert"><span>Could not reach the database: ${esc(err.message)}</span><button class="btn small retry" type="button">Retry</button></div>`;
       $('#answer-body .retry').addEventListener('click', loadSchema);
