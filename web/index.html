@@ -3,46 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171719">
+  <meta name="theme-color" content="#f4f4f3">
   <title>Ledgerline · SQL data analyst agent</title>
   <meta name="description" content="Ask questions about the shop database. Every answer comes with its receipt; unclear questions get a clarifying question; questions the data cannot answer are refused.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z' fill='none' stroke='%234a8ad6' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M11 11h10M11 16h10M11 21h6' stroke='%234a8ad6' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z' fill='%23ffffff' stroke='%231b6c80' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M11 11h10M11 16h10M11 21h6' stroke='%231b6c80' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div class="app">
-  <nav class="rail" aria-label="Main">
-    <a class="brand" href="#ask" aria-label="Ledgerline home">
+  <!-- the L-frame: sidebar and top bar share the receipt-paper tint; the work sits on the white sheet -->
+  <aside class="side">
+    <a class="brand" href="#ask" aria-label="Ledgerline, ask">
       <!-- the mark: a till receipt, because every answer comes with one -->
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10M11 16h10M11 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="#fff" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10M11 16h10M11 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span class="brand-name">Ledgerline<small>Shop database · read-only</small></span>
     </a>
-    <a class="rail-item" href="#ask" data-screen="ask" aria-label="Ask">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-      <span class="rail-label">Ask</span><span class="tip">Ask</span>
-    </a>
-    <a class="rail-item" href="#results" data-screen="results" aria-label="Results">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16V9M12 16V5M17 16v-4"/></svg>
-      <span class="rail-label">Results</span><span class="tip">Evaluation results</span>
-    </a>
-    <a class="rail-item" href="#glossary" data-screen="glossary" aria-label="Glossary">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></svg>
-      <span class="rail-label">Glossary</span><span class="tip">Business glossary</span>
-    </a>
-    <a class="rail-item bottom" href="/docs" target="_blank" rel="noopener" aria-label="API reference">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>
-      <span class="rail-label">API</span><span class="tip">API reference</span>
-    </a>
-  </nav>
+    <nav class="rail" aria-label="Main">
+      <a class="rail-item" href="#ask" data-screen="ask">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+        <span class="rail-label">Ask</span>
+      </a>
+      <a class="rail-item" href="#results" data-screen="results">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16V9M12 16V5M17 16v-4"/></svg>
+        <span class="rail-label">Results</span>
+      </a>
+      <a class="rail-item" href="#glossary" data-screen="glossary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></svg>
+        <span class="rail-label">Glossary</span>
+      </a>
+    </nav>
+    <section class="recent" aria-labelledby="recent-title">
+      <h2 id="recent-title">Recent questions</h2>
+      <ul id="recent"><li class="recent-empty">Your questions appear here.</li></ul>
+    </section>
+    <nav class="side-foot" aria-label="Project">
+      <a href="/docs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>API reference</a>
+      <a href="https://github.com/Dattu-998/SQL-Data-Analyst-Agent" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>Source and method</a>
+    </nav>
+  </aside>
 
-  <main class="canvas">
+  <header class="topbar">
+    <p class="crumb"><span>Shop database</span><span aria-hidden="true">/</span><span id="crumb-screen">Ask</span></p>
+    <p class="fresh" id="fresh">Connecting to the database</p>
+  </header>
+
+  <main class="canvas sheet">
     <!-- ================= Ask ================= -->
     <section class="screen" id="screen-ask" aria-labelledby="ask-title">
       <div class="title-row">
         <div>
-          <p class="product"><strong>Ledgerline</strong> · shop database · read-only</p>
           <h1 id="ask-title">Ask the shop data</h1>
           <p class="sub" id="ask-sub">Orders <span class="num">2024-01-01</span> to <span class="num">2025-12-31</span>, as of <span class="num">2025-12-31</span></p>
         </div>
@@ -56,7 +68,7 @@
         <form class="panel" id="ask-form" autocomplete="off">
           <label class="visually-hidden" for="question">Your question</label>
           <div class="composer">
-            <input id="question" name="question" maxlength="1000" required placeholder="How many active customers do we have?">
+            <input id="question" name="question" maxlength="1000" required placeholder="How many active customers do we have?" aria-keyshortcuts="/">
             <button class="btn primary" id="ask-btn" type="submit">Ask</button>
           </div>
           <div class="examples" id="examples"><span>Try</span></div>
@@ -79,7 +91,7 @@
         </div>
 
         <section class="panel session" aria-labelledby="session-title">
-          <header><h2 id="session-title">This session</h2><span class="meta" id="session-meta">No questions yet</span></header>
+          <header><h2 id="session-title">Your questions</h2><div class="head-right"><span class="meta" id="session-meta">No questions yet</span><button class="btn small" id="session-clear" type="button" hidden>Clear</button></div></header>
           <div id="session-body"><div class="empty">Questions you ask appear here, so you can compare versions on the same question.</div></div>
         </section>
       </div>
@@ -89,7 +101,6 @@
     <section class="screen" id="screen-results" aria-labelledby="results-title" hidden>
       <div class="title-row">
         <div>
-          <p class="product"><strong>Ledgerline</strong> · evaluation</p>
           <h1 id="results-title">Which safeguards stop silent wrong answers</h1>
           <p class="sub" id="results-sub">Loading saved runs</p>
         </div>
@@ -105,7 +116,6 @@
     <section class="screen" id="screen-glossary" aria-labelledby="glossary-title" hidden>
       <div class="title-row">
         <div>
-          <p class="product"><strong>Ledgerline</strong> · definitions</p>
           <h1 id="glossary-title">Business glossary</h1>
           <p class="sub">What revenue, customer, active and the rest mean here. The glossary, ambiguity and checks versions follow it.</p>
         </div>

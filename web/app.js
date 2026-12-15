@@ -90,6 +90,7 @@
     $('main.canvas').prepend($(`#screen-${name}`));
     document.querySelectorAll('.rail-item[data-screen]').forEach((a) => { if (a.dataset.screen === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = { ask: 'Ask', results: 'Evaluation results', glossary: 'Glossary' }[name] + ' · Ledgerline';
+    $('#crumb-screen').textContent = { ask: 'Ask', results: 'Evaluation results', glossary: 'Glossary' }[name];
     if (name === 'results') loadResults(state.split);
     if (name === 'glossary') loadGlossary();
   }
@@ -140,10 +141,12 @@
       const item = { question, version, result: r, thread, at: new Date() };
       state.current = item;
       state.session.unshift(item);
+      state.session = state.session.slice(0, 30);
+      saveSession();
       renderAnswer(item);
       renderSession();
     } catch (err) {
-      renderError(question, err.message);
+      renderError(question, err.message, () => ask(question, clarification, thread));
     } finally {
       state.busy = false;
       $('#ask-btn').disabled = false;
@@ -170,9 +173,18 @@
     $('#copy-sql').hidden = true;
   }
 
-  function renderError(question, message) {
+  function renderError(question, message, retry) {
     setPill('gave_up');
-    $('#answer-body').innerHTML = `<p class="asked">${esc(question)}</p><div class="error">The request did not complete: ${esc(message)}</div><p class="hint-line">If this says the language model is unavailable, the free API tier may be at its per-minute limit. Wait a minute and ask again.</p>`;
+    const limit = /questions an hour/i.test(message);
+    const busy = !limit && /429|rate limit|unavailable|tokens per/i.test(message);
+    const offline = /failed to fetch|networkerror|load failed/i.test(message);
+    const say = limit ? esc(message)
+      : busy ? 'The language model is at its free-tier limit right now. Wait a minute, then retry.'
+      : offline ? 'Could not reach the server. It may be waking up after a quiet spell, which takes up to a minute.'
+      : `The request did not complete: ${esc(message)}`;
+    $('#answer-body').innerHTML = `<p class="asked">${esc(question)}</p><div class="error" role="alert"><span>${say}</span>${limit ? '' : '<button class="btn small retry" type="button">Retry</button>'}</div>${busy || offline ? `<p class="hint-line">${esc(message)}</p>` : ''}`;
+    const b = $('#answer-body .retry');
+    if (b && retry) b.addEventListener('click', retry);
     renderTrace(null, false);
   }
 
@@ -214,7 +226,8 @@
         <form class="reply" id="reply-form"><label class="visually-hidden" for="reply">Your answer</label>
         <input id="reply" maxlength="1000" required placeholder="Your answer, for example: by revenue"><button class="btn" type="submit">Send</button></form>`;
     } else if (r.action === 'refuse') {
-      html += `<p class="statement">${esc(r.message)}</p><p class="hint-line">The data covers orders, order lines, customers, products and returns from 2024-01-01 to 2025-12-31.</p>`;
+      const sc = state.schema;
+      html += `<p class="statement">${esc(r.message)}</p><p class="hint-line">${sc ? `The data covers ${esc(sc.tables.map((t) => t.name.replace(/_/g, ' ')).join(', '))}, from <span class="num">${esc(sc.from)}</span> to <span class="num">${esc(sc.to)}</span>.` : 'The data covers orders, order lines, customers, products and returns.'}</p>`;
     } else {
       html += `<div class="error">${esc(r.message)}</div>`;
     }
@@ -357,8 +370,40 @@
     }
     return `<span class="muted">${esc(r.message).slice(0, 80)}</span>`;
   }
+  const KEY = 'ledgerline.session.v1';
+  function saveSession() {
+    try { localStorage.setItem(KEY, JSON.stringify(state.session.map((it) => ({ ...it, at: it.at.toISOString() })))); } catch { /* storage full or blocked: the session lives in memory only */ }
+  }
+  function loadSession() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || '[]');
+      state.session = raw.filter((it) => it && it.result && ACTION[it.result.action]).map((it) => ({ ...it, thread: it.thread || [], at: new Date(it.at) }));
+    } catch { state.session = []; }
+  }
+  $('#session-clear').addEventListener('click', () => {
+    state.session = []; saveSession(); renderRecent();
+    $('#session-clear').hidden = true;
+    $('#session-meta').textContent = 'No questions yet';
+    $('#session-body').innerHTML = '<div class="empty">Questions you ask appear here, so you can compare versions on the same question.</div>';
+  });
+  function renderRecent() {
+    const list = state.session.slice(0, 6);
+    $('#recent').innerHTML = list.length
+      ? list.map((it, i) => `<li><button type="button" data-i="${i}" class="${state.current === it ? 'on' : ''}"><span class="dot ${ACTION[it.result.action].cls}" aria-hidden="true"></span><span class="t">${esc(it.question)}</span></button></li>`).join('')
+      : '<li class="recent-empty">Your questions appear here.</li>';
+  }
+  $('#recent').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-i]');
+    if (!b) return;
+    if (location.hash !== '#ask') location.hash = '#ask';
+    const it = state.session[+b.dataset.i];
+    state.current = it; renderAnswer(it); renderRecent();
+  });
   function renderSession() {
     const n = state.session.length;
+    $('#session-clear').hidden = !n;
+    renderRecent();
+    if (!n) return;
     $('#session-meta').textContent = `${n} question${n === 1 ? '' : 's'} · newest first`;
     $('#session-body').innerHTML = `<table><thead><tr><th class="wide">Time</th><th>Question</th><th class="wide">Version</th><th>Result</th><th class="n wide">Answer</th><th class="n wide">Time taken</th></tr></thead><tbody>${
       state.session.map((it, i) => `<tr class="clickable" data-i="${i}" tabindex="0"><td class="num muted wide">${it.at.toTimeString().slice(0, 5)}</td><td><span class="q truncate">${esc(it.question)}</span><span class="sub phone-only">${it.at.toTimeString().slice(0, 5)} · ${esc(it.version)} · ${summary(it.result, true)} · ${secs(it.result.latency_s)}</span></td><td class="wide">${esc(it.version)}</td><td><span class="pill ${ACTION[it.result.action].cls}">${ACTION[it.result.action].label}</span></td><td class="${it.result.action === 'answer' ? 'n' : 'msg'} wide">${summary(it.result)}</td><td class="n wide">${secs(it.result.latency_s)}</td></tr>`).join('')
@@ -371,12 +416,15 @@
     const it = state.session[+tr.dataset.i];
     state.current = it;
     renderAnswer(it);
+    renderRecent();
     $('#answer').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
 
   async function loadSchema() {
     try {
       const s = await api('/api/schema');
+      state.schema = s;
+      $('#fresh').innerHTML = `Data as of <span class="num">${esc(s.as_of)}</span> · ${s.tables.length} tables`;
       $('#ask-sub').innerHTML = `Orders <span class="num">${s.from}</span> to <span class="num">${s.to}</span>, as of <span class="num">${s.as_of}</span> · ${s.tables.length} tables`;
       if (state.current) return;
       $('#answer-body').innerHTML = `<p class="schema-intro">Ask in plain words. The agent writes one read-only query, shows you what it read and assumed, asks when a question can mean two things, and says so when the data cannot answer.</p>
@@ -385,7 +433,9 @@
         }</tbody></table>`;
       $('#answer-pill').innerHTML = '<span class="pill">Waiting for a question</span>';
     } catch (err) {
-      $('#answer-body').innerHTML = `<div class="error">Could not reach the database: ${esc(err.message)}</div>`;
+      $('#fresh').textContent = 'Database unreachable';
+      $('#answer-body').innerHTML = `<div class="error" role="alert"><span>Could not reach the database: ${esc(err.message)}</span><button class="btn small retry" type="button">Retry</button></div>`;
+      $('#answer-body .retry').addEventListener('click', loadSchema);
     }
   }
 
@@ -423,24 +473,29 @@
     }
     const models = [...new Set(runs.map((r) => r.model))];
     const dates = runs.map((r) => r.run_at.slice(0, 10)).sort();
-    $('#results-sub').innerHTML = `Silent wrong rate by version on <span class="num">${runs[0].metrics.questions}</span> questions · ${esc(models.join(', '))} · runs <span class="num">${dates[0]}</span>${dates.at(-1) !== dates[0] ? ` to <span class="num">${dates.at(-1)}</span>` : ''}`;
-
     const sw = (r) => pct(r.metrics.silent_wrong, r.metrics.questions);
     const base = runs.find((r) => r.version === 'baseline');
-    const best = runs.reduce((a, b) => (sw(b) < sw(a) ? b : a));
+    // the best version; on a tie the later one, since it adds a safeguard and costs nothing in errors
+    const best = runs.reduce((a, b) => (sw(b) <= sw(a) ? b : a));
     const last = runs[runs.length - 1];
+    const lblLow = (id) => VERSIONS.find((v) => v.id === id).label.replace(/^\+ /, '').toLowerCase();
+    const finding = base && best !== base
+      ? `${esc(VERSIONS.find((v) => v.id === best.version).label.replace(/^\+ /, ''))} takes silent wrong answers from <span class="num">${pctText(base.metrics.silent_wrong, base.metrics.questions)}</span> with the baseline to <span class="num">${pctText(best.metrics.silent_wrong, best.metrics.questions)}</span>.`
+      : 'Only the baseline has been scored so far.';
+    $('#results-sub').innerHTML = `${finding}<span class="sub-meta"><span class="num">${runs[0].metrics.questions}</span> questions · ${esc(models.join(', '))} · runs <span class="num">${dates[0]}</span>${dates.at(-1) !== dates[0] ? ` to <span class="num">${dates.at(-1)}</span>` : ''}</span>`;
     const max = Math.max(...runs.map(sw), 1);
     const lbl = (id) => VERSIONS.find((v) => v.id === id).label;
 
-    const stillWrong = last.results.filter((x) => x.silent_wrong).slice(0, 5);
+    const stillWrong = best.results.filter((x) => x.silent_wrong).slice(0, 5);
+    const gap = last !== best ? last.metrics.silent_wrong - best.metrics.silent_wrong : 0;
     const lead = `<section class="panel span-5" aria-labelledby="lead-title">
       <header><h2 id="lead-title">Silent wrong rate</h2><span class="meta">wrong or guessed, with no warning</span></header>
-      <p class="figure-label">With ${esc(lbl(last.version).replace(/^\+ /, '').toLowerCase())}, the last version</p>
-      <p class="lead-figure">${pctText(last.metrics.silent_wrong, last.metrics.questions)}</p>
-      <p class="lead-line">${base && last !== base ? `Down <span class="down">${nf({ maximumFractionDigits: 1 }).format(sw(base) - sw(last))} points</span> from ${pctText(base.metrics.silent_wrong, base.metrics.questions)} with the baseline: ${last.metrics.silent_wrong} of ${last.metrics.questions} answers are still confidently wrong.` : 'Only one version scored so far.'}</p>
+      <p class="figure-label">Lowest, with ${esc(lblLow(best.version))}</p>
+      <p class="lead-figure">${pctText(best.metrics.silent_wrong, best.metrics.questions)}</p>
+      <p class="lead-line">${base && best !== base ? `Down <span class="down">${nf({ maximumFractionDigits: 1 }).format(sw(base) - sw(best))} points</span> from ${pctText(base.metrics.silent_wrong, base.metrics.questions)} with the baseline: ${best.metrics.silent_wrong} of ${best.metrics.questions} answers ${best.metrics.silent_wrong === 1 ? 'is' : 'are'} still confidently wrong.${gap > 0 ? ` ${esc(lbl(last.version).replace(/^\+ /, ''))} scores ${pctText(last.metrics.silent_wrong, last.metrics.questions)}, ${gap} question${gap === 1 ? '' : 's'} more.` : ''}` : 'Only one version scored so far.'}</p>
       <div class="bars">${runs.map((r) => `<div class="bar-row ${r === base ? 'lead' : ''} ${r === best && r !== base ? 'best' : ''}"><span class="label">${esc(lbl(r.version))}</span><span class="track"><span class="fill" style="width:${(100 * sw(r)) / max}%"></span></span><span class="value">${pctText(r.metrics.silent_wrong, r.metrics.questions)} <small>${r.metrics.silent_wrong}/${r.metrics.questions}</small></span></div>`).join('')}</div>
-      ${stillWrong.length ? `<h3 class="still-title">Still silently wrong with ${esc(lbl(last.version).replace(/^\+ /, '').toLowerCase())}</h3>
-      <ul class="still">${stillWrong.map((x) => `<li><button type="button" class="still-item" data-id="${esc(x.id)}"><span class="num">${esc(x.id)}</span><span class="q">${esc(x.question)}</span><span class="pill neg">${OUTCOME[x.outcome].label}</span></button></li>`).join('')}</ul>` : `<p class="still-none">No silent wrong answers left in the last version.</p>`}
+      ${stillWrong.length ? `<h3 class="still-title">Still silently wrong with ${esc(lblLow(best.version))}</h3>
+      <ul class="still">${stillWrong.map((x) => `<li><button type="button" class="still-item" data-id="${esc(x.id)}"><span class="num">${esc(x.id)}</span><span class="q">${esc(x.question)}</span><span class="pill neg">${OUTCOME[x.outcome].label}</span></button></li>`).join('')}</ul>` : `<p class="still-none">No silent wrong answers left with ${esc(lblLow(best.version))}.</p>`}
     </section>`;
 
     const m = (r, k) => r.metrics[k];
@@ -470,7 +525,7 @@
     const ticks = ids.map((id, i) => { const t = Object.keys(GROUP).find((k) => firstOf(k) === i); return `<span>${t ? `${GROUP[t]} <b class="num">${esc(id)}</b>` : ''}</span>`; }).join('');
     const matrix = `<section class="panel span-12" aria-labelledby="matrix-title">
       <header><h2 id="matrix-title">Every question, every version</h2>
-        <div class="legend"><span><i style="background:#2f6f5b"></i>Correct, or asked/refused</span><span><i style="background:var(--negative)"></i>Silently wrong or guessed</span><span><i style="background:var(--warning)"></i>Wrong, but warned</span><span><i style="background:#5b5d66"></i>Gave up or asked needlessly</span></div></header>
+        <div class="legend"><span><i class="sw correct"></i>Correct, or asked or refused</span><span><i class="sw wrong"></i>Silently wrong or guessed</span><span><i class="sw warned"></i>Wrong, but warned</span><span><i class="sw gave_up"></i>Gave up or asked needlessly</span></div></header>
       <div class="matrix" style="--n:${ids.length}">
         ${runs.map((r) => `<div class="matrix-row"><span class="label">${esc(lbl(r.version))}</span><div class="cells">${ids.map((id) => {
           const x = byId[r.version][id];
@@ -493,13 +548,14 @@
       renderPick(byId, runs, lbl);
     });
     body.querySelectorAll('.still-item').forEach((b) => b.addEventListener('click', () => {
-      const c = body.querySelector(`.cell[data-v="${last.version}"][data-id="${b.dataset.id}"]`);
+      const c = body.querySelector(`.cell[data-v="${best.version}"][data-id="${b.dataset.id}"]`);
       if (c) { c.click(); c.focus({ preventScroll: true }); $('#pick-detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); }
     }));
     if (!state.picked) {
-      const worst = last.results.find((x) => x.silent_wrong) || last.results[0];
-      state.picked = { id: worst.id, version: last.version };
-      body.querySelector(`.cell[data-v="${last.version}"][data-id="${worst.id}"]`)?.setAttribute('aria-pressed', 'true');
+      const worst = best.results.find((x) => x.silent_wrong) || last.results.find((x) => x.silent_wrong) || best.results[0];
+      const v = best.results.includes(worst) ? best.version : last.version;
+      state.picked = { id: worst.id, version: v };
+      body.querySelector(`.cell[data-v="${v}"][data-id="${worst.id}"]`)?.setAttribute('aria-pressed', 'true');
     }
     renderPick(byId, runs, lbl);
   }
@@ -566,6 +622,15 @@
   }
 
   // ---------- start ----------
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if ($('#screen-ask').hidden) return;
+    e.preventDefault();
+    $('#question').focus();
+  });
+  loadSession();
+  renderSession();
   renderVersionTabs();
   renderTrace(null, false);
   $('#receipt-body').innerHTML = '<p class="muted">Each answer lists the tables it read, the filters it applied, what it assumed and the exact query, so you can check it.</p>';
